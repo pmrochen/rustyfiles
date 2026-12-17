@@ -233,6 +233,8 @@ can say "keep this one" afterwards. A new feature the rules cannot place (it fit
 - **Platforms:** Windows x64 and Windows on ARM64. No macOS app (`macos/`, `crates/rf-mac` are left as
   upstream has them and are not built).
 - **Code signing:** not at first (SmartScreen warns, as it does for upstream's unsigned builds); later.
+- **README:** `README.md` is lite's own. When a sync brings upstream changes to it, lite's copy is kept
+  (`git checkout --ours README.md`); the translated READMEs stay as upstream has them.
 
 ## 8. Decisions of 2026-12-17
 
