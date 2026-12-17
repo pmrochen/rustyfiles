@@ -10,15 +10,15 @@ use std::time::Duration;
 use velopack::sources::GithubSource;
 use velopack::{UpdateCheck, UpdateInfo, UpdateManager, VelopackApp};
 
-pub const REPO: &str = "https://github.com/gelenmedya/rustyfiles";
+pub const REPO: &str = rf_core::lite::REPO;
 /// AppUserModelID of the installed app (Velopack names shortcuts "velopack.<pack id>").
-pub const APP_ID: &str = "velopack.rustyfiles";
+pub const APP_ID: &str = rf_core::lite::APP_ID;
 
 /// The id this copy's windows have on the taskbar: the portable copy's own, so that its windows neither group under the installed
 /// copy's pinned button nor start the installed copy from it (discussion 1208). Notifications keep [`APP_ID`], which is the one
 /// a shortcut is registered for.
 pub fn window_app_id() -> &'static str {
-    if rf_win::portable::data_dir().is_some() { "velopack.rustyfiles.portable" } else { APP_ID }
+    if rf_win::portable::data_dir().is_some() { rf_core::lite::PORTABLE_APP_ID } else { APP_ID }
 }
 
 /// Whether a process started with this first argument may apply a waiting update as it starts. Velopack does that before any code
@@ -83,8 +83,8 @@ fn after_install_or_update() {
     if rf_win::dialogs::starts_with_windows() {
         let _ = rf_win::dialogs::set_start_with_windows(&me, true);
     }
-    if rf_win::dialogs::starts_with_windows_as("DirectLook") {
-        let _ = rf_win::dialogs::set_start_with_windows_as("DirectLook", &me.with_file_name("directlook.exe"), &["--background"], true);
+    if rf_win::dialogs::starts_with_windows_as(rf_core::lite::DIRECTLOOK_RUN_VALUE) {
+        let _ = rf_win::dialogs::set_start_with_windows_as(rf_core::lite::DIRECTLOOK_RUN_VALUE, &me.with_file_name("directlook.exe"), &["--background"], true);
     }
     let _ = crate::dialog_registration(crate::DialogReg::Follow);
     // the icon the user chose for rustyfiles' shortcuts (the update wrote them with the default)
@@ -133,7 +133,7 @@ fn before_uninstall() {
         log::info!("uninstall: the Windows shell was given back to Explorer");
     }
     let none = Path::new("");
-    let _ = rf_win::dialogs::set_start_with_windows_as("DirectLook", none, &[], false);
+    let _ = rf_win::dialogs::set_start_with_windows_as(rf_core::lite::DIRECTLOOK_RUN_VALUE, none, &[], false);
     let _ = rf_win::dialogs::set_start_with_windows(none, false);
     // Explorer's auto-hide, if the Dock turned it on, back to the user's own value
     if let Some(dir) = crate::settings::path().and_then(|p| p.parent().map(Path::to_path_buf)) {
@@ -190,7 +190,8 @@ pub fn is_important(version: &str) -> bool {
 
 /// "0.8.7", "v0.8.7", "0.8.7-beta.1" as numbers (a pre-release counts as its version).
 fn version_parts(s: &str) -> Option<(u64, u64, u64)> {
-    let core = s.trim().trim_start_matches('v').split(['-', '+']).next()?;
+    // (lite's tags are "lite-v1.3.0")
+    let core = s.trim().trim_start_matches("lite-").trim_start_matches('v').split(['-', '+']).next()?;
     let mut it = core.split('.').map(|x| x.parse::<u64>().ok());
     Some((it.next()??, it.next()??, it.next()??))
 }

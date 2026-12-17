@@ -6,7 +6,8 @@ license.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "rustyfiles"
+# (lite: rf_core::lite::EXE)
+name = "rustyfiles-lite"
 path = "src/main.rs"
 
 [[bin]]
@@ -22,7 +23,8 @@ ureq = { version = "~3.5", features = ["socks-proxy"] }
 sha2.workspace = true
 rf-core.workspace = true
 # the Open/Save dialog request types (the DLL itself is a separate build output)
-rf-dialog = { path = "../rf-dialog" }
+# (lite: the DLL has its own name, rf_core::lite::DIALOG_DLL; the code keeps calling the crate rustyfiles_dialog)
+rustyfiles_dialog = { package = "rf-dialog", path = "../rf-dialog" }
 rf-archive.workspace = true
 rf-convert.workspace = true
 rf-nearby.workspace = true

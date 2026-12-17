@@ -288,8 +288,9 @@ pub fn acquire(message: &str) -> Role {
 /// receives from, the user's.
 pub fn instance_name() -> String {
     match std::env::var("RUSTYFILES_INSTANCE") {
-        Ok(n) if !n.is_empty() => format!("rustyfiles-{n}"),
-        _ => "rustyfiles".to_string(),
+        // (lite: an instance of its own, never the full app's)
+        Ok(n) if !n.is_empty() => format!("{}-{n}", rf_core::lite::INSTANCE),
+        _ => rf_core::lite::INSTANCE.to_string(),
     }
 }
 

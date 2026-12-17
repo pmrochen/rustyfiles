@@ -27,7 +27,7 @@ pub fn candidates() -> Vec<PathBuf> {
 
 /// Whether a shortcut's target is rustyfiles' program.
 fn points_at_us(target: &str) -> bool {
-    Path::new(target).file_name().is_some_and(|n| n.eq_ignore_ascii_case("rustyfiles.exe"))
+    Path::new(target).file_name().is_some_and(|n| rf_core::lite::is_exe(&n.to_string_lossy()))
 }
 
 /// The icon (`path`, index) a shortcut should have for the choice `wanted` (`None`: the program's own, an empty location).

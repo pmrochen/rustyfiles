@@ -23,6 +23,9 @@ use crate::proto::{Request, Response};
 /// How long rustyfiles may take to pick up the request (a cold start is well under a second).
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 
+/// lite's program (rf_core::lite::EXE; this DLL does not depend on rf-core).
+const LITE_EXE: &str = "rustyfiles-lite.exe";
+
 /// The folder this DLL was loaded from (rustyfiles.exe sits next to it).
 fn own_dir() -> Option<PathBuf> {
     unsafe {
@@ -198,11 +201,11 @@ pub fn pick(req: &Request, owner: HWND) -> Option<Response> {
     let name = format!(r"\\.\pipe\rustyfiles-pick-{}-{}-{}", unsafe { GetCurrentProcessId() }, N.fetch_add(1, Ordering::Relaxed), unguessable());
     // next to the DLL (a dev build), or where the sidecar file says (the registered copy)
     let dir = own_dir()?;
-    let exe = Some(dir.join("rustyfiles.exe"))
+    let exe = Some(dir.join(LITE_EXE))
         .filter(|p| p.exists())
         .or_else(|| std::fs::read_to_string(dir.join("rustyfiles-exe.txt")).ok().map(|s| PathBuf::from(s.trim())).filter(|p| p.exists()));
     let Some(exe) = exe else {
-        crate::log(&format!("pick: no rustyfiles.exe found from {}", dir.display()));
+        crate::log(&format!("pick: no {LITE_EXE} found from {}", dir.display()));
         return None;
     };
     unsafe {

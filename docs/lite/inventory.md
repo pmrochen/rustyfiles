@@ -66,7 +66,7 @@ a portable copy started while an installed copy exists sets `registers` to false
 That check looks for `%LOCALAPPDATA%\rustyfiles\current\rustyfiles.exe` and only applies to the
 portable copy, so it does not cover a second *installed* program; lite needs its own rule.
 
-**Decided (2026-12-17): lite's DLL has its own file name**, `rustyfiles-lite_dialog.dll`
+**Decided (2026-12-17): lite's DLL has its own file name**, `rustyfiles_lite_dialog.dll`
 (`rf_win::dialog_reg::DLL_NAME` on the lite branch; `ours()` compares the file name), and its copies
 live in `%LOCALAPPDATA%\rustyfiles-lite\dialog\`. The rule that follows: *the program you last
 switched the dialogs on in keeps them.*
