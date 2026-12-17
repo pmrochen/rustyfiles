@@ -160,7 +160,7 @@ mod tests {
         crate::shell::ensure_com();
         let dir = std::env::temp_dir().join(format!("rf-app-icon-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let exe = dir.join("rustyfiles.exe");
+        let exe = dir.join(rf_core::lite::EXE);
         let other = dir.join("notepad.exe");
         std::fs::write(&exe, b"x").unwrap();
         std::fs::write(&other, b"x").unwrap();
@@ -170,7 +170,7 @@ mod tests {
         shortcut::create(&theirs, &other).unwrap();
         let icon = dir.join("mine.ico").to_string_lossy().into_owned();
         let links = [ours.clone(), theirs.clone(), dir.join("gone.lnk")];
-        assert_eq!(apply_to(&links, Some(&icon)), 1, "only the shortcut to rustyfiles.exe");
+        assert_eq!(apply_to(&links, Some(&icon)), 1, "only the shortcut to rustyfiles-lite.exe");
         assert_eq!(shortcut::details(&ours).unwrap().icon, icon);
         assert_eq!(shortcut::details(&theirs).unwrap().icon, "");
         assert_eq!(apply_to(&links, Some(&icon)), 0, "nothing to do the second time");

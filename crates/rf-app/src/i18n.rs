@@ -339,8 +339,10 @@ fn lookup(key: &str) -> Option<&'static str> {
 /// lite: the product's name in a shown text, "rustyfiles" → "rustyfiles lite", in every language. One place instead of hundreds
 /// of source texts and 49 locale files, so a sync with upstream meets no conflict in the texts. A file or web name is left as it
 /// is ("rustyfiles.exe", "rustyfiles.com", "%APPDATA%\rustyfiles", "rustyfiles-shell:"). Each text is renamed once and kept.
+/// Not in test builds: upstream's tests look what `t!()` gives up in the English table by its Turkish key, and every new one
+/// would fail on lite; the rule itself is tested on its own (`rename_for_lite`).
 fn lite_name(s: &'static str) -> &'static str {
-    if !s.contains("rustyfiles") {
+    if cfg!(test) || !s.contains("rustyfiles") {
         return s;
     }
     static DONE: LazyLock<parking_lot::Mutex<HashMap<&'static str, &'static str>>> = LazyLock::new(|| parking_lot::Mutex::new(HashMap::new()));
