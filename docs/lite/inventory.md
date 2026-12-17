@@ -66,12 +66,22 @@ a portable copy started while an installed copy exists sets `registers` to false
 That check looks for `%LOCALAPPDATA%\rustyfiles\current\rustyfiles.exe` and only applies to the
 portable copy, so it does not cover a second *installed* program; lite needs its own rule.
 
-**Proposed rule for lite:** *the program you last switched the role on in keeps it.* At start, lite
-only repairs a registration that points to **its own** older build or to a file that no longer exists;
-it leaves a working registration of the full app alone. The full app is unchanged, so after you switch
-the dialogs on in lite, the full app's next start takes them back (its `Follow` re-points any
-registration that is not its own). Either lite also counts as "the installed copy is there" for that
-check, or lite's Settings says plainly that the full app takes the dialogs back at its start.
+**Decided (2026-12-17): lite's DLL has its own file name**, `rustyfiles-lite_dialog.dll`
+(`rf_win::dialog_reg::DLL_NAME` on the lite branch; `ours()` compares the file name), and its copies
+live in `%LOCALAPPDATA%\rustyfiles-lite\dialog\`. The rule that follows: *the program you last
+switched the dialogs on in keeps them.*
+
+- The full app sees lite's registration as not its own: its start-up `Follow` and its updates leave
+  it alone (`any_ours` is false, so no copy is made and nothing is re-pointed), `drop_dangling` never
+  removes it, and `delete_old_copies` never reaches lite's folder. Its Settings switch reads "off"
+  while lite holds the dialogs; switching it on there takes them back.
+- Lite does the same towards the full app, with no change to its logic beyond the name and folder.
+- Exception: a **fresh install** of the full app, or running its Setup again by hand, turns the
+  dialogs on when they look off and the "turned off by hand" mark (`open-save-off`, in the shared
+  settings folder) is absent (`installer.rs`, `dialogs_on_by_default`, issue 3007). That takes them
+  from lite. Automatic updates do not. Lite's own fresh install behaves the same way towards the full
+  app.
+- Lite's Settings shows who holds the dialogs (lite, rustyfiles, or nobody) next to its switch.
 
 **Open question:** the switches live in the shared settings file. If dialogs are on and the full app
 holds them, lite's Settings should show "on, held by rustyfiles" with a button to take them over,
