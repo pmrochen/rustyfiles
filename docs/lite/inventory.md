@@ -1,10 +1,10 @@
-# rustyfiles lite: feature inventory and rules (draft for discussion)
+# rustyfiles lite: feature inventory and rules
 
 Base: upstream `v1.3.0` (`e8df0b4`, 2026-12-17). Sizes are lines of Rust; "refs" is how many other
 files of `rf-app` call into the feature, which is roughly how many places a switch-off has to touch.
 
-Status of each line: **Keep**, **Hide** (switched off and invisible in lite), or **Decide** (your call).
-Proposals are mine; the two fixed points are yours: **Open/Save dialogs and DirectLook stay.**
+Status of each line: **Keep** or **Hide** (switched off and invisible in lite). Agreed on 2026-12-17;
+section 8 lists the decisions. Fixed from the start: **Open/Save dialogs and DirectLook stay.**
 
 ---
 
@@ -95,14 +95,14 @@ not a plain switch.
 
 | Feature | Code | Size | Refs | What it does to the system | Proposal |
 |---|---|---|---|---|---|
-| **Dock**: Start panel, apps, tray, control centre, notifications, calendar, weather, HyperIsland, brightness | `rf-app/src/dock/`, `dock_page.rs`; much of `rf-win` (`dock/`, `tray_wire/`, `trayhost/`, `sysstatus/`, `winkey/`, `weather*.rs`) | 47,500 in rf-app, a share of 77,500 in rf-win | 36 | Hides the taskbar, catches the Win key, takes over tray icons, calls a weather service | **Hide** (compile out) |
-| **Desktop** drawn by rustyfiles | `rf-app/src/shell/desktop/`, `desktop_page.rs`; `rf-win/src/desktop/` | part of 14,500 | 18 | Covers the Windows desktop | **Hide** (compile out) |
-| **As the Windows shell** + shellguard | `shell/`, `shellless.rs`, `rf-win/src/shell_switch.rs`, crate `rf-shellguard` (11,500) | | | Writes Winlogon `Shell`; starts no Explorer | **Hide** (compile out, no `rustyfiles-shellguard.exe` in the package) |
+| **Dock**: Start panel, apps, tray, control centre, notifications, calendar, weather, HyperIsland, brightness | `rf-app/src/dock/`, `dock_page.rs`; much of `rf-win` (`dock/`, `tray_wire/`, `trayhost/`, `sysstatus/`, `winkey/`, `weather*.rs`) | 47,500 in rf-app, a share of 77,500 in rf-win | 36 | Hides the taskbar, catches the Win key, takes over tray icons, calls a weather service | **Hide** (candidate for leaving out of the build later) |
+| **Desktop** drawn by rustyfiles | `rf-app/src/shell/desktop/`, `desktop_page.rs`; `rf-win/src/desktop/` | part of 14,500 | 18 | Covers the Windows desktop | **Hide** (candidate for leaving out of the build later) |
+| **As the Windows shell** + shellguard | `shell/`, `shellless.rs`, `rf-win/src/shell_switch.rs`, crate `rf-shellguard` (11,500) | | | Writes Winlogon `Shell`; starts no Explorer | **Hide**; `rustyfiles-shellguard.exe` not shipped from the first release |
 | Alt+Tab switcher, keyboard layer | `shell/switcher`, `shell/keylayer.rs`; `rf-win/src/switcher/` | | | Global keyboard hooks | **Hide** |
 | Screen snip + OCR | `snip/` (2,000), `rf-win/src/snip/`, `ocr.rs` | 2,000 | 8 | Win+Shift+S hook (in shell mode) | **Hide** |
 | Taskbar preview (`--bar-preview`) | `taskbar_preview.rs` | 190 | 1 | none | **Hide** |
 | "How rustyfiles runs" card | `run_mode.rs` | | | Picks between window / tray / Dock / shell | **Keep, reduced**: only the modes lite has |
-| **HyperGlass** backdrop | `glass.rs`, `glass_watch.rs`, `liquid.rs`, crate `rf-glass` (13,100) | 2,000 + 13,100 | 38 | Captures the screen behind the window | **Hide** (experimental; 38 refs, so hidden in the UI first, compiled out later if it pays) |
+| **HyperGlass** backdrop | `glass.rs`, `glass_watch.rs`, `liquid.rs`, crate `rf-glass` (13,100) | 2,000 + 13,100 | 38 | Captures the screen behind the window | **Hide** (experimental; 38 refs, so hidden first, left out of the build later if it pays) |
 | **HyperMouse** (pointer blur) | `cursor_blur.rs` | 250 | 4 | Draws over the whole screen | **Hide** |
 | New Year decorations | `seasonal.rs` | (with donate) 600 | 15 | none (decorates the Dock) | **Hide** (goes with the Dock) |
 
@@ -110,13 +110,13 @@ not a plain switch.
 
 | Feature | Code | Size | Refs | What it does | Proposal |
 |---|---|---|---|---|---|
-| **Ferry** (send to other PCs) | `ferry.rs`, crate `rf-nearby` (tokio, quinn, rustls, rcgen, mdns-sd) | 1,200 + 2,500 | 5 | Network server on the LAN, firewall prompt | **Hide** (compile out; the largest network stack in the tree) |
+| **Ferry** (send to other PCs) | `ferry.rs`, crate `rf-nearby` (tokio, quinn, rustls, rcgen, mdns-sd) | 1,200 + 2,500 | 5 | Network server on the LAN, firewall prompt | **Hide** (the largest network stack in the tree: early candidate for leaving out of the build) |
 | **HyperDownload**, Downloads page, torrent choice | `hyperdownload.rs`, `hd_history.rs`, `downloads_view.rs`, `torrent_choice.rs` | 2,300 | 8 | Downloads and runs a separate program; browser native-messaging hosts | **Hide** |
 | **Add-ons store** (HyperTask, inalterm, community) | `addons.rs`, `addons_page.rs` | 2,600 | 8 | Downloads and runs programs | **Hide** |
-| Themes market | `themes_market.rs` (shown inside the add-ons page) | 230 | 1 | Downloads themes from upstream's `themes.json` | **Decide** (local themes stay either way) |
+| Themes market | `themes_market.rs` (shown inside the add-ons page) | 230 | 1 | Downloads themes from upstream's `themes.json` | **Hide** (local themes and choosing one stay) |
 | **Speed test** | `bench.rs`, `bench_view.rs`, crate part of `rf-win/src/bench.rs` | 2,400 | 3 | Runs other file managers; can post a result to rustyfiles.com | **Hide** |
 | "Buy me a coffee" strip | `donate.rs` | | 15 | Messages quote the speed test | **Hide** (and credit upstream in About instead) |
-| Seer as the Space previewer | `seer.rs` | small | | Hands files to a third-party app | **Decide** (an alternative to DirectLook; harmless, off by default) |
+| Seer as the Space previewer | `seer.rs` | small | | Hands files to a program the user installed | **Keep** (off by default; part of the DirectLook settings) |
 | Settings transfer (export/import) | `settings_transfer.rs` | | | local file, may fetch | **Keep** |
 
 ### 3.3 The file manager (proposed **Keep**)
@@ -137,29 +137,32 @@ lite's and the full app's DirectLook do not answer each other's Space.
 **Open/Save dialogs** (`picker.rs` 1,500, crate `rf-dialog`, `rf-win/src/dialog_reg.rs`): **Keep**,
 with the rule of section 2.
 
-### 3.4 Your call
+### 3.4 Decided case by case
 
-| Feature | Code | Size | Why it could go | Why it could stay | My lean |
-|---|---|---|---|---|---|
-| **Convert** (right-click › Convert, the format ring, `rustyfiles convert`) | `convert_*.rs` (2,200), crate `rf-convert` (10,400: symphonia, flacenc, lofty, calamine, xlsxwriter, markdown, webp …) | large dependency set | Biggest single block of dependencies that is not Windows-specific; a "lite" download would shrink | It is a file-manager feature, runs only when asked | **Decide**: the main size lever after Dock and Ferry |
-| **Quick search** (Alt+Space, apps and Windows' settings) | `quick_search.rs`, `search_kinds.rs`, `search_pipe.rs` (3,100) | | Global hotkey, a launcher more than a file manager | Searches files too; off until used? | Keep, global hotkey off by default in lite |
-| **Organizer** (rules that move and rename) | `organizer/` (3,000), `rf-core/src/organize` | | Rules that run on their own are background work | Off by default upstream already | Keep, automatic runs hidden |
-| **Background / tray mode** (stay running after the last window) | `background.rs`, `last_window.rs` | | Runs with no window open | Faster opening; needed if Win+E is set to lite | Keep, off by default |
-| **Admin helper** (`rf-elevate`, a scheduled task) | `admin_helper.rs`, crate `rf-elevate` (2,400) | | Installs a scheduled task with admin rights | Used by disk usage, properties, stopped drives | **Decide** |
-| **USB stop hotkey** | `usb_hotkey.rs` (250) | | Global hotkey | Off by default, tiny | Hide |
-| **Let scripts read the open folders** | `state_api.rs` (150) | | Opens a pipe | Off by default, tiny, useful | Keep |
-| **Default file manager** (folders, Win+E, This PC) | `rf-win/src/default_fm.rs` | | One program only (section 2) | Core file-manager role | Keep, with the rule of section 2 |
-| Quick setup on Home, tips, notices | `suggest.rs`, `notices.rs` | | Suggest features lite does not have | | Keep, but filtered to lite's features |
-| App icon choice | `app_icon.rs` | | | Small | Keep |
+| Feature | Code | Size | Decision | Notes |
+|---|---|---|---|---|
+| **Convert** (right-click › Convert, the format ring, `rustyfiles convert`) | `convert_*.rs` (2,200), crate `rf-convert` (10,400) | 16 of the app's 634 crates are only its own (calamine, rust_xlsxwriter, flacenc, lofty, webp-lossy, `rf-jxl` …) | **Keep** for now | Measure what it adds to the download in Phase 3; it may be hidden or left out later. |
+| **Quick search / HyperSearch** (the window over other apps: apps, files, bookmarks, web search, calculator) | `quick_search.rs`, `search_kinds.rs`, `search_pipe.rs`, `calc.rs` (3,100); hotkey in `rf-win/src/hotkey.rs` | | **Hide**, global shortcut never registered | On by default upstream (`quick_search: true`, Alt+Space). Nothing inside the main window opens it (only the hotkey and `quick_search::LAUNCH_ARG`). Searching inside the window stays: the toolbar search, quick jump (Ctrl+G), the command palette and the name index they use. |
+| **Organizer** (rules that move and rename) | `organizer/` (3,000), `rf-core/src/organize` | | **Hide** | `rf-core` code stays (shared with macOS). Its rules file `organizer.json` is kept untouched. |
+| **Admin helper** (`rf-elevate`, a scheduled task) | `admin_helper.rs`, crate `rf-elevate` (2,400) | | **Hide**, `rustyfiles-elevated.exe` not shipped | Without it the jobs that need the rights say so or Windows asks each time. Lite never uses the full app's helper task. |
+| **Background / tray mode** | `background.rs`, `last_window.rs` | | **Keep**, off by default | Rule 6 of section 5 allows it when switched on. |
+| **USB stop hotkey** | `usb_hotkey.rs` (250) | | **Hide** | Global hotkey. |
+| **Let scripts read the open folders** | `state_api.rs` (150) | | **Keep** | Off by default; lite's own pipe name. |
+| **Default file manager** (folders, Win+E, This PC) | `rf-win/src/default_fm.rs` | | **Keep** | A role only one program holds (section 2). |
+| Quick setup on Home, tips, notices | `suggest.rs`, `notices.rs` | | **Keep, filtered** | Never suggest a hidden feature. |
+| App icon choice | `app_icon.rs` | | **Keep** | |
 
 ---
 
 ## 4. How a feature is taken out
 
-1. **Hide or compile out.** Compile out (a Cargo feature, `default = ["full"]` on upstream's side
-   of the code, lite builds `--no-default-features --features lite`) when it removes a crate or a big
-   block: Dock + desktop + shell, Ferry (`rf-nearby`), HyperGlass (`rf-glass`), shellguard, possibly
-   Convert. Hide otherwise: the code stays, every entry point is switched off.
+1. **Hide first, leave out of the build later.** The first lite release only hides: the code is
+   built, every entry point is switched off. After that, with real download sizes from a release
+   build, features are left out of the build (a Cargo feature that lite's build switches off) where it
+   is easy, in this order: whole programs that are not shipped at all (`rustyfiles-shellguard.exe`,
+   `rustyfiles-elevated.exe`), then crates with few call sites (Ferry's `rf-nearby`, HyperGlass's
+   `rf-glass`, possibly `rf-convert`), and the Dock, desktop and shell (36 files call into them) only
+   if the size it saves is worth the extra work at every sync.
 2. **Entry points, not files.** Lite changes the places where a feature starts: Settings pages and
    rows (`settings_nav.rs`, `settings_view.rs`), menus and the command palette, keyboard shortcuts,
    start-up (`lib.rs`), Quick setup and tips. No file of a hidden feature is deleted, so upstream's
@@ -194,6 +197,17 @@ background job) with these rules, in order:
 8. It is promotion or decoration (donations, seasonal, "try this") → **hide**.
 9. Anything else that works inside the file manager's window → **keep**.
 
+And two rules for how a kept feature behaves:
+
+10. **Defaults only towards off.** Lite may change an upstream default only to switch something
+    off, never on. This is safe with the shared settings file: a value equal to the program's own
+    default is not written, so the full app keeps its default and lite keeps its own, until you change
+    the value in either one.
+11. **Roles only one program can hold** (the Open/Save dialogs, the default file manager, a global
+    shortcut, a file association) follow section 2: the program you last switched the role on in
+    keeps it, neither takes it back by itself at start, and lite's Settings shows who holds it, with a
+    button to take it over.
+
 A new feature that falls under 2-8 is hidden in the same sync and named in the pull request, so you
 can say "keep this one" afterwards. A new feature the rules cannot place (it fits two of them) is
 **kept hidden** and listed under "needs a decision".
@@ -211,13 +225,26 @@ can say "keep this one" afterwards. A new feature the rules cannot place (it fit
   link to upstream, MIT license and copyright kept).
 - About page: "rustyfiles lite is based on rustyfiles by Özer Güzel and contributors", link to upstream.
 
-## 7. Still open
+## 7. Releases
 
-1. The "Decide" lines of 3.2 and 3.4 (Convert, themes market, Seer, admin helper).
-2. Lite-only fix releases between upstream releases: a version like `1.3.0-lite.1` would be read as
-   a beta by the app's own update check (a hyphen marks a beta upstream). Proposal: lite's version
-   is upstream's version; a lite-only fix waits for the next upstream release or is sent upstream.
-3. Code signing: upstream signs through SignPath with its own certificate. Lite's releases are
-   unsigned at first (SmartScreen will warn), unless you have a certificate.
-4. The ARM64 build: upstream ships one; does lite?
-5. The macOS app: out of scope for lite (Windows only)?
+- **Version:** lite's version is upstream's version (`1.3.0` → tag `lite-v1.3.0`). There are no
+  lite-only releases: a lite-only fix waits for the next upstream release, and a fix that is not
+  about lite is sent upstream.
+- **Platforms:** Windows x64 and Windows on ARM64. No macOS app (`macos/`, `crates/rf-mac` are left as
+  upstream has them and are not built).
+- **Code signing:** not at first (SmartScreen warns, as it does for upstream's unsigned builds); later.
+
+## 8. Decisions of 2026-12-17
+
+1. Future upstream features are sorted by the rules of section 5, not by an allowlist.
+2. Hide first; leave out of the build later where it is easy (section 4).
+3. HyperSearch (quick search window, global shortcut): hidden. Searching inside the window stays.
+4. Admin helper: hidden.
+5. Convert: kept; its size is measured, and it may be hidden later.
+6. Themes market: hidden.
+7. Seer / DirectLook settings: kept.
+8. Open/Save dialogs: lite's own DLL name, the last program switched on keeps them, a button in
+   lite's Settings to take them over (section 2).
+9. Rules 10 and 11 added to section 5.
+10. The rest of the Hide list stays hidden.
+11. Organizer: hidden. macOS: skipped. ARM64: included. Code signing: later. Version: upstream's.
