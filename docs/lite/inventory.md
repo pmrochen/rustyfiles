@@ -233,6 +233,10 @@ can say "keep this one" afterwards. A new feature the rules cannot place (it fit
 - **Platforms:** Windows x64 and Windows on ARM64. No macOS app (`macos/`, `crates/rf-mac` are left as
   upstream has them and are not built).
 - **Code signing:** not at first (SmartScreen warns, as it does for upstream's unsigned builds); later.
+- **Workflow:** `.github/workflows/lite-release.yml`, on a `lite-v*` tag. Upstream's `release.yml` stays as it is
+  and never runs here (upstream's `v*` tags are not pushed to this repository). The release notes are upstream's
+  for the same version under one line about lite: installed copies read them for the "important update" mark.
+  `ci.yml` differs from upstream only in the two file names of its ARM64 artifact; `sign-test.yml` is not used.
 - **README:** `README.md` is lite's own. When a sync brings upstream changes to it, lite's copy is kept
   (`git checkout --ours README.md`); the translated READMEs stay as upstream has them.
 

@@ -1,0 +1,202 @@
+name: Lite release
+
+# rustyfiles lite's release, the lite branch's own copy of release.yml (which stays as upstream has it, so a sync never conflicts
+# there; it only runs for v* tags, and upstream's v* tags are never pushed to this repository).
+#
+# Push a tag like lite-v1.3.0 on the lite branch: builds x64 and ARM64, packs with Velopack as rustyfiles-lite (Setup.exe,
+# portable zip, update packages) and publishes the GitHub release that installed copies of lite update from. The version is
+# upstream's: lite-v1.3.0 is rustyfiles 1.3.0 (docs/lite/inventory.md, section 7).
+#
+# A tag with a hyphen (lite-v1.3.0-test.1) is published as a PRE-RELEASE: installed copies leave it out unless their beta switch
+# is on. That is for trying the release workflow itself; lite follows only upstream's stable releases.
+#
+# Not code-signed yet, so there is no SignPath and no "release" environment here. No winget either.
+on:
+  push:
+    tags: ["lite-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build (${{ matrix.arch }})
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            rust-target: x86_64-pc-windows-msvc
+            target-args: ""
+            out: target/release
+            dir: publish
+          - arch: arm64
+            rust-target: aarch64-pc-windows-msvc
+            # Windows on ARM, cross-compiled on the x64 runner (ring needs clang for it; the runner image has LLVM on its PATH)
+            target-args: --target aarch64-pc-windows-msvc
+            out: target/aarch64-pc-windows-msvc/release
+            dir: publish-arm64
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version in Cargo.toml
+        # (a tag put on the wrong commit would publish another version's code under this number)
+        shell: pwsh
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $v = $tag.Substring('lite-v'.Length).Split('-')[0]
+          $cargo = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          if ($v -ne $cargo) { throw "$tag is version $v, but Cargo.toml says $cargo" }
+      - name: Rust
+        # the "stable" branch, pinned to its commit (pinned, it needs the toolchain named)
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+          targets: ${{ matrix.rust-target }}
+      - name: Build cache
+        # v2, pinned to its commit
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          # (only read: a tag can restore only from main's caches, which cache.yml makes; lite's dependencies are main's)
+          shared-key: release-${{ matrix.arch }}
+          save-if: false
+      - name: Build
+        # Lite ships neither rf-shellguard (the Dock's taskbar guard) nor rf-elevate (the admin helper): both features are left
+        # out (docs/lite/inventory.md, 3.1 and 3.4).
+        # (rf-launcher: our own launcher, put in place of Velopack's stub while packing; see scripts/vpk-sign.ps1)
+        run: cargo build --release --locked ${{ matrix.target-args }} -p rf-app -p rf-dialog -p rf-launcher
+      - name: Collect files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory ${{ matrix.dir }} | Out-Null
+          $a = '${{ matrix.out }}'
+          Copy-Item "$a/rustyfiles-lite.exe", "$a/directlook.exe", "$a/rustyfiles-launcher.exe", "$a/rustyfiles_lite_dialog.dll", LICENSE ${{ matrix.dir }}
+      - name: Upload
+        # v7.0.2, pinned to its commit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ matrix.dir }}
+          path: ${{ matrix.dir }}
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Program files (x64)
+        # v8.0.2, pinned to its commit
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: publish
+          path: publish
+      - name: Program files (ARM64)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: publish-arm64
+          path: publish-arm64
+      - name: Version
+        id: v
+        shell: pwsh
+        run: |
+          $v = '${{ github.ref_name }}'.Substring('lite-v'.Length)
+          "version=$v" | Out-File -Append $env:GITHUB_OUTPUT
+          "upstream=v$($v.Split('-')[0])" | Out-File -Append $env:GITHUB_OUTPUT
+          "pre=$(if ($v.Contains('-')) { 'true' } else { 'false' })" | Out-File -Append $env:GITHUB_OUTPUT
+      - name: Release notes
+        # Upstream's notes for the same version, under a line that says what lite is. They must come along: installed copies read
+        # the notes for the hidden "important update" mark (installer.rs, IMPORTANT_MARK). Upstream's VirusTotal part is dropped
+        # (those scans are of upstream's files), issue numbers are pointed at upstream, and @names are put in code so that
+        # nobody is notified from here.
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $up = '${{ steps.v.outputs.upstream }}'
+          $body = gh release view $up --repo gelenmedya/rustyfiles --json body --jq .body
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::warning::rustyfiles' notes for $up could not be read: the release goes out without them"
+            $body = ''
+          }
+          $body = ($body -join "`n")
+          $cut = $body.IndexOf('<!-- virustotal -->')
+          if ($cut -ge 0) { $body = $body.Substring(0, $cut).TrimEnd() }
+          $body = [regex]::Replace($body, '(?<![\w/&`\[])#(\d+)\b', 'gelenmedya/rustyfiles#$1')
+          $body = [regex]::Replace($body, '(?<![\w`/])@([A-Za-z0-9][A-Za-z0-9-]*)', '`@$1`')
+          $head = "rustyfiles lite ${{ steps.v.outputs.version }} is built from [rustyfiles $($up.TrimStart('v'))](https://github.com/gelenmedya/rustyfiles/releases/tag/$up). " +
+            "Below are rustyfiles' notes for it; what they say about features that lite leaves out does not apply.`n`n" +
+            "Download ``rustyfiles-lite-win-Setup.exe``, or ``rustyfiles-lite-win-arm64-Setup.exe`` for Windows on ARM. " +
+            "The installer is not code-signed: if Windows says ""Windows protected your PC"", click **More info**, then **Run anyway**."
+          Set-Content -Path notes.md -Encoding utf8 -Value "$head`n`n---`n`n$body`n"
+          Get-Content notes.md | Select-Object -First 12
+      - name: Launcher out of the program files
+        # rustyfiles-launcher.exe came with the program files, but it is not one of them: it takes the place of Velopack's stub at
+        # the root (scripts/vpk-sign.ps1), so it must not be packed into current\.
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory launcher/x64, launcher/arm64 -Force | Out-Null
+          Move-Item publish/rustyfiles-launcher.exe launcher/x64/
+          Move-Item publish-arm64/rustyfiles-launcher.exe launcher/arm64/
+      - name: Install vpk
+        # same version as the velopack crate in crates/rf-app/Cargo.toml
+        run: dotnet tool install -g vpk --version 1.2.161
+      - name: Previous release (for delta updates)
+        continue-on-error: true
+        # (there is none before lite's first release: that one is packed without a delta)
+        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '' }}
+      - name: Pack
+        # (--signTemplate does no signing here: it is how scripts/vpk-sign.ps1 puts our launcher in place of Velopack's stub)
+        run: vpk pack -u rustyfiles-lite -v ${{ steps.v.outputs.version }} -p publish -e rustyfiles-lite.exe --packTitle "rustyfiles lite" --packAuthors "pmrochen" -i crates/rf-app/assets/lite/rustyfiles-lite.ico -s crates/rf-app/assets/lite/splash.gif --splashProgressColor "#ff7a2a" --releaseNotes notes.md --signParallel 1 --signTemplate "powershell -NoProfile -ExecutionPolicy Bypass -File ${{ github.workspace }}/scripts/vpk-sign.ps1 ${{ github.workspace }}/launcher/x64/rustyfiles-launcher.exe {{file}}"
+      # ARM64 is a Velopack channel of its own, win-arm64, as upstream does it: each architecture only ever takes its own build.
+      - name: Previous release (ARM64, for delta updates)
+        continue-on-error: true
+        run: vpk download github -c win-arm64 -o Releases-arm64 --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '' }}
+      - name: Pack (ARM64)
+        run: vpk pack -u rustyfiles-lite -v ${{ steps.v.outputs.version }} -r win-arm64 -c win-arm64 -o Releases-arm64 -p publish-arm64 -e rustyfiles-lite.exe --packTitle "rustyfiles lite" --packAuthors "pmrochen" -i crates/rf-app/assets/lite/rustyfiles-lite.ico -s crates/rf-app/assets/lite/splash.gif --splashProgressColor "#ff7a2a" --releaseNotes notes.md --signParallel 1 --signTemplate "powershell -NoProfile -ExecutionPolicy Bypass -File ${{ github.workspace }}/scripts/vpk-sign.ps1 ${{ github.workspace }}/launcher/arm64/rustyfiles-launcher.exe {{file}}"
+      - name: Check what was packed
+        # nothing goes out with Velopack's stub by mistake (the portable zips' root rustyfiles-lite.exe must be our launcher), and
+        # nothing of the full app's comes along (its program file, its dialog DLL, the shellguard or the admin helper)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          foreach ($pair in @(@('Releases/rustyfiles-lite-win-Portable.zip', 'launcher/x64/rustyfiles-launcher.exe'), @('Releases-arm64/rustyfiles-lite-win-arm64-Portable.zip', 'launcher/arm64/rustyfiles-launcher.exe'))) {
+            $z = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $pair[0]))
+            $names = $z.Entries | ForEach-Object { $_.Name }
+            foreach ($bad in 'rustyfiles.exe', 'rustyfiles_dialog.dll', 'rustyfiles-shellguard.exe', 'rustyfiles-elevated.exe') {
+              if ($names -contains $bad) { $z.Dispose(); throw "$($pair[0]) contains $bad" }
+            }
+            foreach ($need in 'rustyfiles_lite_dialog.dll', 'directlook.exe') {
+              if ($names -notcontains $need) { $z.Dispose(); throw "$($pair[0]) has no $need" }
+            }
+            $e = $z.Entries | Where-Object FullName -eq 'rustyfiles-lite.exe'
+            if (-not $e) { $z.Dispose(); throw "$($pair[0]) has no rustyfiles-lite.exe at its root" }
+            $tmp = New-TemporaryFile
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $tmp.FullName, $true)
+            $z.Dispose()
+            $a = (Get-FileHash $tmp.FullName).Hash; $b = (Get-FileHash $pair[1]).Hash
+            if ($a -ne $b) { throw "$($pair[0]): the root rustyfiles-lite.exe is not our launcher" }
+            Write-Host "$($pair[0]): root rustyfiles-lite.exe is our launcher"
+          }
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Uploaded as a DRAFT, then given its notes and made public in ONE call (as upstream publishes a beta): there is no moment
+        # at which an installed copy could take it without the notes' "important update" mark, or take a test build as a release.
+        run: |
+          vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '' }} --releaseName "rustyfiles lite ${{ steps.v.outputs.version }}" --tag ${{ github.ref_name }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release edit ${{ github.ref_name }} --repo ${{ github.repository }} --notes-file notes.md --draft=false ${{ steps.v.outputs.pre == 'true' && '--prerelease' || '--prerelease=false --latest' }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Publish (ARM64)
+        # Added to the release the x64 upload made, once it is public
+        run: vpk upload github -c win-arm64 -o Releases-arm64 --merge --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '--publish' }} --releaseName "rustyfiles lite ${{ steps.v.outputs.version }}" --tag ${{ github.ref_name }}
+
+  virustotal:
+    # The installers go to VirusTotal and the report links into the release notes: see virustotal.yml. Without a VT_API_KEY
+    # secret in this repository nothing happens.
+    needs: release
+    uses: ./.github/workflows/virustotal.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit

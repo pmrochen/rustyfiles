@@ -60,12 +60,12 @@ jobs:
         with:
           name: rustyfiles-arm64
           path: |
-            target/aarch64-pc-windows-msvc/release/rustyfiles.exe
+            target/aarch64-pc-windows-msvc/release/rustyfiles-lite.exe
             target/aarch64-pc-windows-msvc/release/directlook.exe
             target/aarch64-pc-windows-msvc/release/rustyfiles-shellguard.exe
             target/aarch64-pc-windows-msvc/release/rustyfiles-elevated.exe
             target/aarch64-pc-windows-msvc/release/rustyfiles-launcher.exe
-            target/aarch64-pc-windows-msvc/release/rustyfiles_dialog.dll
+            target/aarch64-pc-windows-msvc/release/rustyfiles_lite_dialog.dll
             LICENSE
           if-no-files-found: error
 
