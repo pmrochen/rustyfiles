@@ -18,7 +18,8 @@ use gpui_kit::*;
 
 pub const ARG: &str = "--update-splash";
 
-const ANIMATION: &[u8] = include_bytes!("../assets/splash.webp");
+// (lite: its own, from tools/lite/make_assets.py)
+const ANIMATION: &[u8] = include_bytes!("../assets/lite/splash.webp");
 const W: f32 = 520.;
 const H: f32 = 300.;
 /// The bar's colour, as Setup.exe's (`--splashProgressColor`).

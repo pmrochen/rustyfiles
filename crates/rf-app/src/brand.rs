@@ -8,10 +8,11 @@ use std::sync::Arc;
 use gpui_kit::RenderImage;
 
 /// The wordmark's SVG: ink `#f2f0ec` for "rusty", ember for "files" and the logo's own colours.
-pub const WORDMARK: &str = include_str!("../assets/rustyfiles-wordmark.svg");
+// (lite: its own, from tools/lite/make_assets.py)
+pub const WORDMARK: &str = include_str!("../assets/lite/rustyfiles-lite-wordmark.svg");
 
 /// The small app mark SVG (used where a compact rustyfiles badge is needed, e.g. HyperSearch: issue 2295).
-pub const SMALL_LOGO: &str = include_str!("../assets/rustyfiles-small.svg");
+pub const SMALL_LOGO: &str = include_str!("../assets/lite/rustyfiles-lite-small.svg");
 
 /// The ink the wordmark is made with (for a dark background).
 pub const WORDMARK_INK: &str = "#f2f0ec";
