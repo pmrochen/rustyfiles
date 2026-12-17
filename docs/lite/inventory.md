@@ -60,10 +60,18 @@ installed and the dialogs on, whichever app started last takes the dialogs, back
 The default file manager does not have this problem: its repair (`rf-win/src/default_fm.rs:305`)
 only acts when the registered program no longer exists.
 
-**Proposed rule:** *the program you last switched the role on in keeps it.* At start, a copy only
-repairs a registration that points to **its own** older build or to a file that no longer exists; it
-leaves a working registration of the other product alone. Lite carries this change; it could also be
-offered upstream, because it fixes the same fight between an installed copy and a portable one.
+**Upstream already avoids this for its portable copy** (`2fc82c268`, 2026-12-06, discussion 1208):
+a portable copy started while an installed copy exists sets `registers` to false
+(`rf-app/src/lib.rs:1319-1321`), so it never runs the start-up `Follow` and never takes the dialogs.
+That check looks for `%LOCALAPPDATA%\rustyfiles\current\rustyfiles.exe` and only applies to the
+portable copy, so it does not cover a second *installed* program; lite needs its own rule.
+
+**Proposed rule for lite:** *the program you last switched the role on in keeps it.* At start, lite
+only repairs a registration that points to **its own** older build or to a file that no longer exists;
+it leaves a working registration of the full app alone. The full app is unchanged, so after you switch
+the dialogs on in lite, the full app's next start takes them back (its `Follow` re-points any
+registration that is not its own). Either lite also counts as "the installed copy is there" for that
+check, or lite's Settings says plainly that the full app takes the dialogs back at its start.
 
 **Open question:** the switches live in the shared settings file. If dialogs are on and the full app
 holds them, lite's Settings should show "on, held by rustyfiles" with a button to take them over,
