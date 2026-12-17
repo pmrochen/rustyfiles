@@ -315,7 +315,7 @@ pub fn english_of(shown: &str) -> Option<&'static str> {
                 None => tr,
                 Some(i) => table(i).and_then(|t| t.get(&key_id(tr)).copied()).unwrap_or(en),
             };
-            m.entry(local).or_insert(en);
+            m.entry(lite_name(local)).or_insert(en);
         }
         Box::leak(Box::new(m))
     });
@@ -336,8 +336,60 @@ fn lookup(key: &str) -> Option<&'static str> {
     }
 }
 
+/// lite: the product's name in a shown text, "rustyfiles" → "rustyfiles lite", in every language. One place instead of hundreds
+/// of source texts and 49 locale files, so a sync with upstream meets no conflict in the texts. A file or web name is left as it
+/// is ("rustyfiles.exe", "rustyfiles.com", "%APPDATA%\rustyfiles", "rustyfiles-shell:"). Each text is renamed once and kept.
+fn lite_name(s: &'static str) -> &'static str {
+    if !s.contains("rustyfiles") {
+        return s;
+    }
+    static DONE: LazyLock<parking_lot::Mutex<HashMap<&'static str, &'static str>>> = LazyLock::new(|| parking_lot::Mutex::new(HashMap::new()));
+    let mut done = DONE.lock();
+    if let Some(&named) = done.get(s) {
+        return named;
+    }
+    let renamed = rename_for_lite(s);
+    let named: &'static str = if renamed == s { s } else { Box::leak(renamed.into_boxed_str()) };
+    done.insert(s, named);
+    named
+}
+
+/// [`lite_name`]'s rule on any text. Pure.
+pub fn rename_for_lite(s: &str) -> String {
+    const OLD: &str = "rustyfiles";
+    const SUFFIX: &str = " lite";
+    let b = s.as_bytes();
+    // a byte that makes "rustyfiles" part of a file, web or code name rather than the product's name
+    let joins = |c: u8| c.is_ascii_alphanumeric() || matches!(c, b'\\' | b'/' | b'-' | b'_' | b':' | b'@' | b'.');
+    let mut out = String::with_capacity(s.len() + 16);
+    let mut last = 0;
+    for (i, _) in s.match_indices(OLD) {
+        let end = i + OLD.len();
+        let before = i.checked_sub(1).map(|j| b[j]);
+        let after = b.get(end).copied();
+        // a full stop that ends the sentence is not part of a name; one followed by a letter is ("rustyfiles.exe")
+        let after_joins = match after {
+            Some(b'.') => b.get(end + 1).is_some_and(|c| c.is_ascii_alphanumeric()),
+            Some(c) => joins(c),
+            None => false,
+        };
+        if before.is_some_and(joins) || after_joins || s[end..].starts_with(SUFFIX) {
+            continue;
+        }
+        out.push_str(&s[last..end]);
+        out.push_str(SUFFIX);
+        last = end;
+    }
+    out.push_str(&s[last..]);
+    out
+}
+
 /// Translates a Turkish literal. Missing entries fall back to English, then to the Turkish text.
 pub fn t(tr: &'static str) -> &'static str {
+    lite_name(t_inner(tr))
+}
+
+fn t_inner(tr: &'static str) -> &'static str {
     if is_tr() {
         return tr;
     }
@@ -354,6 +406,10 @@ pub fn t(tr: &'static str) -> &'static str {
 /// words translated on their own and the key as it is, instead of the Turkish text (issue 415: Undo and Redo's buttons said
 /// "Geri al" in Polish).
 pub fn t_tip(tr: &'static str) -> String {
+    rename_for_lite(&t_tip_inner(tr))
+}
+
+fn t_tip_inner(tr: &'static str) -> String {
     if is_tr() {
         return tr.to_string();
     }
@@ -369,6 +425,10 @@ pub fn t_tip(tr: &'static str) -> String {
 /// Inline pair for the rare Turkish word that needs two different English translations
 /// (e.g. "Açık" = "Light" theme vs "On" toggle). Other languages key it by the English text.
 pub fn tx(tr: &'static str, en: &'static str) -> &'static str {
+    lite_name(tx_inner(tr, en))
+}
+
+fn tx_inner(tr: &'static str, en: &'static str) -> &'static str {
     match active() {
         Lang::Tr | Lang::System => tr,
         Lang::En => en,
@@ -386,6 +446,10 @@ fn coded(s: &str) -> Option<(&str, &str)> {
 }
 
 pub fn td(s: &str) -> String {
+    rename_for_lite(&td_inner(s))
+}
+
+fn td_inner(s: &str) -> String {
     if is_tr() {
         return s.to_string();
     }
@@ -455,6 +519,23 @@ macro_rules! t {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_name_becomes_rustyfiles_lite_and_file_names_stay() {
+        let r = rename_for_lite;
+        assert_eq!(r("rustyfiles"), "rustyfiles lite");
+        assert_eq!(r("Open rustyfiles."), "Open rustyfiles lite.");
+        assert_eq!(r("rustyfiles'ı aç"), "rustyfiles lite'ı aç");
+        assert_eq!(r("Restart rustyfiles, then rustyfiles again"), "Restart rustyfiles lite, then rustyfiles lite again");
+        assert_eq!(r("rustyfilesを開く"), "rustyfiles liteを開く", "a language without spaces");
+        assert_eq!(r("rustyfiles lite"), "rustyfiles lite", "never twice");
+        for kept in ["rustyfiles.exe", "rustyfiles.com", r"%APPDATA%\rustyfiles", "rustyfiles-shell:", "rustyfiles_dialog.dll",
+            "github.com/gelenmedya/rustyfiles", "rustyfiles::ZoomIn", "RUSTYFILES_CONFIG_DIR", "myrustyfiles"]
+        {
+            assert_eq!(r(kept), kept);
+        }
+        assert_eq!(r("See rustyfiles.com or rustyfiles."), "See rustyfiles.com or rustyfiles lite.");
+    }
 
     #[test]
     fn en_keys_unique_and_nonempty() {
