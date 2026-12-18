@@ -113,6 +113,43 @@ fn refuses_arg_with(first: Option<&str>, has: impl Fn(Feature) -> bool) -> bool 
     !has(feature)
 }
 
+/// Whether this program holds the default file manager role (Windows' folder verb names lite's own program). The role's other part,
+/// catching Explorer's folder windows, follows it: with both apps installed and the switch on in the shared settings, only the one
+/// that holds the role closes an Explorer window and opens the folder (docs/lite/inventory.md, rule 11).
+pub fn holds_default_fm() -> bool {
+    rf_win::default_fm::registered_exe(rf_win::default_fm::CLASSES)
+        .is_some_and(|exe| exe.file_name().is_some_and(|n| rf_core::lite::is_exe(&n.to_string_lossy())))
+}
+
+/// Who holds the Open/Save dialogs, and who holds the default file manager role, as last read (see [`holders`]).
+static HOLDERS: std::sync::Mutex<Option<(rf_core::lite::Holder, rf_core::lite::Holder)>> = std::sync::Mutex::new(None);
+static HOLDERS_READ_MS: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(i64::MIN);
+
+/// Who holds the Open/Save dialogs and who the default file manager role (`Nobody` until first read), for Settings to say so
+/// (docs/lite/inventory.md, rule 11). Read from the registry on a thread of its own, at most every two seconds while it is asked
+/// for: Settings draws on the interface thread, which never waits on the registry.
+pub fn holders() -> (rf_core::lite::Holder, rf_core::lite::Holder) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let now = chrono::Utc::now().timestamp_millis();
+    let last = HOLDERS_READ_MS.load(Relaxed);
+    if now.saturating_sub(last) > 2000 && HOLDERS_READ_MS.compare_exchange(last, now, Relaxed, Relaxed).is_ok() {
+        std::thread::spawn(|| {
+            let dialogs = rf_core::lite::dialogs_holder(&rf_win::dialog_reg::registered_paths(rf_win::dialog_reg::CLASSES));
+            let exe = rf_win::default_fm::registered_exe(rf_win::default_fm::CLASSES);
+            let fm = rf_core::lite::default_fm_holder(exe.as_ref().map(|e| e.to_string_lossy()).as_deref());
+            *HOLDERS.lock().unwrap_or_else(|e| e.into_inner()) = Some((dialogs, fm));
+        });
+    }
+    HOLDERS.lock().unwrap_or_else(|e| e.into_inner()).unwrap_or((rf_core::lite::Holder::Nobody, rf_core::lite::Holder::Nobody))
+}
+
+/// Whether the full rustyfiles' DirectLook runs: it answers Space in Explorer then, and lite's DirectLook stays out of the way, so
+/// one press never opens two previews (rule 11; as DirectLook already does for QuickLook). Neither hook takes the key from the
+/// other, so lite's answers again as soon as the full one is gone.
+pub fn full_directlook_runs() -> bool {
+    !cfg!(test) && rf_win::lite::app_runs(rf_core::lite::full::DIRECTLOOK_INSTANCE)
+}
+
 /// The Settings rows of hidden features on pages lite keeps, by their titles (Turkish source texts, as `t!` takes them). A test
 /// checks that each still exists upstream: a renamed row would show again unseen.
 const HIDDEN_ROWS: &[(&str, Feature)] = &[

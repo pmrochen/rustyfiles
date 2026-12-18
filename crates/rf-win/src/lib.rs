@@ -2,6 +2,7 @@
 //!
 //! Every function here may block (disk, network, shell extensions). Never call them on the UI thread.
 
+pub mod lite;
 pub mod accent;
 pub mod activate;
 pub mod appvolume;

@@ -161,6 +161,8 @@ fn handle(m: HookMsg, cx: &mut App) {
         LookAction::Toggle => {
             if visible {
                 LookManager::close(cx);
+            } else if crate::lite::full_directlook_runs() {
+                // (lite: the full rustyfiles' DirectLook opens this preview)
             } else if let Some(p) = m.path {
                 cx.default_global::<LookSystem>().source = Some((m.ev.target, m.ev.hwnd));
                 show_filtered(p, ShowOpts::default(), cx);

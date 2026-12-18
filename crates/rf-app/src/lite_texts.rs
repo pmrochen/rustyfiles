@@ -11,16 +11,20 @@ pub enum Text {
     BasedOn,
     /// The line under the link to rustyfiles.
     Credit,
+    /// Under the switch of a role the full rustyfiles holds now (the Open/Save dialogs, the default file manager): the switch takes
+    /// it over (docs/lite/inventory.md, rule 11).
+    HeldByFull,
 }
 
 impl Text {
     #[cfg(test)]
-    pub const ALL: [Text; 2] = [Text::BasedOn, Text::Credit];
+    pub const ALL: [Text; 3] = [Text::BasedOn, Text::Credit, Text::HeldByFull];
 
     fn table(self) -> &'static [(&'static str, &'static str)] {
         match self {
             Text::BasedOn => BASED_ON,
             Text::Credit => CREDIT,
+            Text::HeldByFull => HELD_BY_FULL,
         }
     }
 }
@@ -138,6 +142,58 @@ const CREDIT: &[(&str, &str)] = &[
     ("vi", "rustyfiles lite được xây dựng từ rustyfiles của Özer Güzel và những người đóng góp, theo giấy phép MIT."),
     ("zh-Hans", "rustyfiles lite 基于 Özer Güzel 及贡献者开发的 rustyfiles 构建，采用 MIT 许可证。"),
     ("zh-Hant", "rustyfiles lite 以 Özer Güzel 及貢獻者開發的 rustyfiles 為基礎打造，採用 MIT 授權。"),
+];
+
+const HELD_BY_FULL: &[(&str, &str)] = &[
+    ("tr", "Şu an rustyfiles'ta. Buradan açınca rustyfiles lite'a geçer."),
+    ("en", "rustyfiles has this now. Turn it on here to move it to rustyfiles lite."),
+    ("af", "rustyfiles het dit nou. Skakel dit hier aan om dit na rustyfiles lite te skuif."),
+    ("ar", "هذا لدى rustyfiles الآن. فعّله هنا لنقله إلى rustyfiles lite."),
+    ("be-BY", "Зараз гэта ў rustyfiles. Уключыце тут, каб перанесці ў rustyfiles lite."),
+    ("bg", "В момента това е в rustyfiles. Включете го тук, за да го преместите в rustyfiles lite."),
+    ("ca", "Ara ho té rustyfiles. Activa-ho aquí per passar-ho a rustyfiles lite."),
+    ("cs-CZ", "Teď to má rustyfiles. Zapnutím zde to přesunete do rustyfiles lite."),
+    ("da", "rustyfiles har dette nu. Slå det til her for at flytte det til rustyfiles lite."),
+    ("de-DE", "Das hat gerade rustyfiles. Hier einschalten, um es zu rustyfiles lite zu holen."),
+    ("el", "Αυτό το έχει τώρα το rustyfiles. Ενεργοποιήστε το εδώ για να περάσει στο rustyfiles lite."),
+    ("en-GB", "rustyfiles has this now. Turn it on here to move it to rustyfiles lite."),
+    ("es-419", "Ahora lo tiene rustyfiles. Actívalo aquí para pasarlo a rustyfiles lite."),
+    ("es-ES", "Ahora lo tiene rustyfiles. Actívalo aquí para pasarlo a rustyfiles lite."),
+    ("fa-IR", "اکنون این در اختیار rustyfiles است. برای انتقال به rustyfiles lite آن را اینجا روشن کنید."),
+    ("fi-FI", "Tämä on nyt rustyfilesillä. Ota se käyttöön tässä siirtääksesi sen rustyfiles liteen."),
+    ("fil-PH", "Nasa rustyfiles ito ngayon. I-on ito rito para ilipat sa rustyfiles lite."),
+    ("fr-FR", "rustyfiles l'utilise actuellement. Activez-le ici pour le passer à rustyfiles lite."),
+    ("he-IL", "כרגע זה אצל rustyfiles. הפעילו כאן כדי להעביר ל-rustyfiles lite."),
+    ("hi-IN", "अभी यह rustyfiles के पास है। इसे rustyfiles lite में लाने के लिए यहाँ चालू करें।"),
+    ("hr-HR", "Ovo sada koristi rustyfiles. Uključite ovdje da biste ga prebacili na rustyfiles lite."),
+    ("hu-HU", "Ez most a rustyfiles-nál van. Kapcsolja be itt, hogy a rustyfiles lite vegye át."),
+    ("hy-AM", "Հիմա սա rustyfiles-ի մոտ է։ Միացրեք այստեղ՝ rustyfiles lite տեղափոխելու համար։"),
+    ("id-ID", "Saat ini dipegang rustyfiles. Aktifkan di sini untuk memindahkannya ke rustyfiles lite."),
+    ("it-IT", "Ora lo usa rustyfiles. Attivalo qui per passarlo a rustyfiles lite."),
+    ("ja-JP", "現在は rustyfiles が使用しています。ここでオンにすると rustyfiles lite に切り替わります。"),
+    ("ka", "ახლა ეს rustyfiles-თანაა. ჩართეთ აქ, რომ rustyfiles lite-ზე გადავიდეს."),
+    ("km-KH", "ឥឡូវនេះ rustyfiles កំពុងប្រើវា។ បើកវានៅទីនេះ ដើម្បីផ្ទេរទៅ rustyfiles lite។"),
+    ("ko-KR", "지금은 rustyfiles가 사용 중입니다. 여기서 켜면 rustyfiles lite로 옮겨집니다."),
+    ("lt-LT", "Dabar tai naudoja rustyfiles. Įjunkite čia, kad perkeltumėte į rustyfiles lite."),
+    ("lv-LV", "Pašlaik to izmanto rustyfiles. Ieslēdziet šeit, lai to pārceltu uz rustyfiles lite."),
+    ("ms-MY", "Kini ia dipegang oleh rustyfiles. Hidupkan di sini untuk memindahkannya ke rustyfiles lite."),
+    ("nb-NO", "rustyfiles har dette nå. Slå det på her for å flytte det til rustyfiles lite."),
+    ("nl-NL", "rustyfiles gebruikt dit nu. Zet het hier aan om het naar rustyfiles lite te verplaatsen."),
+    ("pl-PL", "Teraz obsługuje to rustyfiles. Włącz tutaj, aby przenieść to do rustyfiles lite."),
+    ("pt-BR", "Agora isso está com o rustyfiles. Ative aqui para passar para o rustyfiles lite."),
+    ("pt-PT", "Neste momento isto está com o rustyfiles. Ative aqui para passar para o rustyfiles lite."),
+    ("ro-RO", "Acum acest lucru este la rustyfiles. Activați aici pentru a-l muta în rustyfiles lite."),
+    ("ru-RU", "Сейчас это у rustyfiles. Включите здесь, чтобы перенести в rustyfiles lite."),
+    ("sk-SK", "Teraz to má rustyfiles. Zapnutím tu to presuniete do rustyfiles lite."),
+    ("sq-AL", "Tani këtë e ka rustyfiles. Aktivizojeni këtu për ta kaluar te rustyfiles lite."),
+    ("sr-Cyrl", "Ово сада користи rustyfiles. Укључите овде да бисте га пребацили на rustyfiles lite."),
+    ("sv-SE", "rustyfiles har detta nu. Slå på det här för att flytta det till rustyfiles lite."),
+    ("ta", "இப்போது இது rustyfiles இடம் உள்ளது. rustyfiles lite-க்கு மாற்ற இங்கே இயக்கவும்."),
+    ("th-TH", "ขณะนี้ rustyfiles ใช้งานส่วนนี้อยู่ เปิดที่นี่เพื่อย้ายไปยัง rustyfiles lite"),
+    ("uk-UA", "Зараз це в rustyfiles. Увімкніть тут, щоб перенести в rustyfiles lite."),
+    ("vi", "Hiện rustyfiles đang giữ mục này. Bật ở đây để chuyển sang rustyfiles lite."),
+    ("zh-Hans", "目前由 rustyfiles 使用。在此开启即可改由 rustyfiles lite 使用。"),
+    ("zh-Hant", "目前由 rustyfiles 使用。在此開啟即可改由 rustyfiles lite 使用。"),
 ];
 
 #[cfg(test)]

@@ -44,6 +44,60 @@ pub fn is_exe(file_name: &str) -> bool {
     file_name.eq_ignore_ascii_case(EXE)
 }
 
+/// The full rustyfiles' own names, for the roles that one program holds at a time (inventory, section 2 and rule 11).
+pub mod full {
+    /// Its program file.
+    pub const EXE: &str = "rustyfiles.exe";
+    /// Its Open/Save dialog DLL.
+    pub const DIALOG_DLL: &str = "rustyfiles_dialog.dll";
+    /// Its DirectLook's single-instance name.
+    pub const DIRECTLOOK_INSTANCE: &str = "directlook";
+}
+
+/// Which program holds a role that only one program can hold.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Holder {
+    Lite,
+    /// The full rustyfiles, installed beside lite.
+    Full,
+    /// A program that is neither.
+    Other,
+    /// Nobody: Windows' own.
+    Nobody,
+}
+
+/// The file name at the end of a Windows path (also on another system, for the tests).
+fn file_of(path: &str) -> &str {
+    path.rsplit(['\\', '/']).next().unwrap_or(path)
+}
+
+/// Who holds the Open/Save dialogs, from the DLL paths Windows' two dialog classes are registered with. One class registered
+/// apart from the other (a half-done switch) counts for the first.
+pub fn dialogs_holder(paths: &[String]) -> Holder {
+    let Some(path) = paths.first() else { return Holder::Nobody };
+    let file = file_of(path);
+    if file.eq_ignore_ascii_case(DIALOG_DLL) {
+        Holder::Lite
+    } else if file.eq_ignore_ascii_case(full::DIALOG_DLL) {
+        Holder::Full
+    } else {
+        Holder::Other
+    }
+}
+
+/// Who holds the default file manager role, from the program Windows' folder verb starts (`None`: Explorer).
+pub fn default_fm_holder(exe: Option<&str>) -> Holder {
+    let Some(exe) = exe else { return Holder::Nobody };
+    let file = file_of(exe);
+    if is_exe(file) {
+        Holder::Lite
+    } else if file.eq_ignore_ascii_case(full::EXE) {
+        Holder::Full
+    } else {
+        Holder::Other
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -55,5 +109,20 @@ mod tests {
         assert_eq!(EXE, format!("{INSTANCE}.exe"));
         assert!(DIALOG_DLL.ends_with(".dll") && !DIALOG_DLL.contains('-'), "a cdylib's name has no hyphen");
         assert!(is_exe("RUSTYFILES-LITE.EXE") && !is_exe("rustyfiles.exe"));
+    }
+
+    #[test]
+    fn the_holder_of_a_role_is_told_by_its_file_name() {
+        let paths = |p: &str| vec![p.to_string(), p.to_string()];
+        assert_eq!(dialogs_holder(&[]), Holder::Nobody);
+        assert_eq!(dialogs_holder(&paths(r"C:\Users\a\AppData\Local\rustyfiles-lite\dialog\1.3.0-1-2\rustyfiles_lite_dialog.dll")), Holder::Lite);
+        assert_eq!(dialogs_holder(&paths(r"C:\Users\a\AppData\Local\rustyfiles\dialog\1.3.0-1-2\RUSTYFILES_DIALOG.DLL")), Holder::Full);
+        assert_eq!(dialogs_holder(&paths(r"C:\Program Files\Other\dialog.dll")), Holder::Other);
+        // (a name that only ends like the full app's is not the full app's)
+        assert_eq!(dialogs_holder(&paths(r"C:\x\not_rustyfiles_dialog.dll")), Holder::Other);
+        assert_eq!(default_fm_holder(None), Holder::Nobody);
+        assert_eq!(default_fm_holder(Some(r"C:\x\current\rustyfiles-lite.exe")), Holder::Lite);
+        assert_eq!(default_fm_holder(Some(r"C:\x\current\rustyfiles.exe")), Holder::Full);
+        assert_eq!(default_fm_holder(Some(r"C:\x\myrustyfiles.exe")), Holder::Other);
     }
 }

@@ -277,6 +277,11 @@ pub fn disable(classes_root: &str) -> anyhow::Result<()> {
 }
 
 pub fn is_enabled(classes_root: &str) -> bool {
+    // (lite: only when the role is lite's own program, not the full rustyfiles installed beside it, whose command says "rustyfiles"
+    // too. Otherwise lite's update would take the role and its uninstall would remove the other app's: docs/lite/inventory.md, rule 11)
+    if !cfg!(test) {
+        return registered_exe(classes_root).is_some_and(|e| e.file_name().is_some_and(|n| rf_core::lite::is_exe(&n.to_string_lossy())));
+    }
     CURRENT_USER
         .open(format!(r"{classes_root}\Folder\shell\open\command"))
         .and_then(|k| k.get_string(""))
@@ -307,7 +312,8 @@ pub fn heal(current: &str, classes_root: &str) -> bool {
         return false;
     }
     match registered_exe(classes_root) {
-        Some(old) if !old.exists() => enable(current, classes_root).is_ok(),
+        // (lite: not a missing program of the full rustyfiles: that registration is the other app's to mend)
+        Some(old) if !old.exists() && (cfg!(test) || old.file_name().is_some_and(|n| rf_core::lite::is_exe(&n.to_string_lossy()))) => enable(current, classes_root).is_ok(),
         Some(_) => false,
         None if verb_command(classes_root, r"Folder\shell\explore").is_some_and(|c| c.to_lowercase().contains("rustyfiles")) => {
             enable(current, classes_root).is_ok()

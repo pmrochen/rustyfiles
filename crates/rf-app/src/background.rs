@@ -92,7 +92,8 @@ pub fn sync_explorer_catch(on: bool) {
     if !explorer_catch_allowed(side_process() || one_shot(), is_pick, MAIN_SERVICES_ACTIVE.load(Ordering::Relaxed)) {
         return;
     }
-    rf_win::explorer_catch::set(on, |c| {
+    // (lite: only while it holds the default file manager role, see `lite::holds_default_fm`)
+    rf_win::explorer_catch::set(on && crate::lite::holds_default_fm(), |c| {
         if let Ok(exe) = std::env::current_exe() {
             if let Err(e) = std::process::Command::new(exe).args(rf_win::explorer_catch::args_for(&c)).spawn() {
                 log::warn!("explorer catch: {e}");

@@ -83,9 +83,12 @@ switched the dialogs on in keeps them.*
   app.
 - Lite's Settings shows who holds the dialogs (lite, rustyfiles, or nobody) next to its switch.
 
-**Open question:** the switches live in the shared settings file. If dialogs are on and the full app
-holds them, lite's Settings should show "on, held by rustyfiles" with a button to take them over,
-not a plain switch.
+**Done (Phase 3):** each switch reads "on" only while lite itself holds the role, and turning it on
+takes the role over. When the full rustyfiles holds it, the card says so under the switch
+(`lite_texts.rs`, `HeldByFull`). The same goes for the default file manager: lite's `is_enabled`,
+`heal` and uninstall only count lite's own program, and Explorer windows are caught only while lite
+holds the role. DirectLook: both programs' hooks see Space; lite's leaves it to the full app's
+DirectLook while that one runs, and answers again once it is gone.
 
 ---
 
