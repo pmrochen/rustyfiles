@@ -318,6 +318,10 @@ fn wait_until_running(started: Option<Instant>) -> bool {
 /// spawn, at most a few seconds when a dock that was just started has to be stopped again): call it off the UI thread.
 /// Does nothing in a side process (DirectLook, the dock itself) or when `RUSTYFILES_NO_DOCK` is set.
 pub fn sync_process(s: &Settings) {
+    // (lite leaves the dock out: the dock that runs is the full rustyfiles', which its own settings start and stop, not lite's saves)
+    if !crate::lite::has(crate::lite::Feature::Dock) {
+        return;
+    }
     // (nor an Open / Save window another program opened: a helper of a few seconds starts and stops no dock, issue 1459)
     if crate::background::side_process() || disabled_by_environment() || std::env::args().nth(1).as_deref() == Some("--pick") {
         return;
@@ -397,7 +401,8 @@ fn tell_to_stop() -> bool {
 /// window), so it is asked to stop and given a moment to let go. The settings switch stays as it is: the new version's start brings
 /// the dock back. Blocks up to a few seconds: call it where waiting is fine (the update's restart, the uninstall hook).
 pub fn stop_for_update() {
-    if disabled_by_environment() || !is_running() {
+    // (lite: the dock on this pipe is the full rustyfiles', and holds none of lite's files)
+    if !crate::lite::has(crate::lite::Feature::Dock) || disabled_by_environment() || !is_running() {
         return;
     }
     if tell_to_stop() {
@@ -418,7 +423,8 @@ pub fn stop_for_update() {
 /// "Çıkış" (`background::quit_all`): the running dock is told to end, at once and without waiting for it (the process that asks is
 /// ending). The settings switch stays as it is, so the next start of rustyfiles brings the dock back. False when no dock answered.
 pub fn stop_now() -> bool {
-    if disabled_by_environment() || !is_running() {
+    // (lite: the dock on this pipe is the full rustyfiles'; lite's Exit leaves it running)
+    if !crate::lite::has(crate::lite::Feature::Dock) || disabled_by_environment() || !is_running() {
         return false;
     }
     rf_win::single_instance::send_to(APP, "stop")

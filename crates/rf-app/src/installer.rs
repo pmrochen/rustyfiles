@@ -609,6 +609,10 @@ pub fn restart_to_update() {
 
 /// The one-time "star it on GitHub" strip: after a week and 30 starts, until answered.
 pub fn star_due(s: &crate::settings::Settings) -> bool {
+    // (lite: About credits rustyfiles instead; the full app's own strip keeps its count in the shared settings)
+    if !crate::lite::has(crate::lite::Feature::Donate) {
+        return false;
+    }
     let now = chrono::Utc::now().timestamp_millis();
     !s.star_asked && s.first_start_ms > 0 && s.starts >= 30 && now - s.first_start_ms >= 7 * 24 * 3600 * 1000
 }
@@ -621,6 +625,9 @@ const DAY_MS: i64 = 24 * 3600 * 1000;
 /// The "buy me a coffee" strip: after two weeks and 40 starts, then again some weeks after each
 /// answer, until turned off. Never on the same day as the star strip.
 pub fn donate_due(s: &crate::settings::Settings) -> bool {
+    if !crate::lite::has(crate::lite::Feature::Donate) {
+        return false;
+    }
     let now = chrono::Utc::now().timestamp_millis();
     if s.donate_never || star_due(s) || s.first_start_ms == 0 || s.starts < 40 {
         return false;

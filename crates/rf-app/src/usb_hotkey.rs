@@ -25,7 +25,7 @@ static WORKING: AtomicBool = AtomicBool::new(false);
 /// Settings applied: holds the configured hotkey (or none). Registering waits for the hotkey
 /// thread, a few microseconds.
 pub fn sync(s: &Settings) {
-    if !crate::quick_search::hotkey_owner() {
+    if !crate::quick_search::hotkey_owner() || !crate::lite::has(crate::lite::Feature::UsbHotkey) {
         return;
     }
     let want = s.usb_stop_hotkey.then(|| s.usb_stop_hotkey_keys.clone()).filter(|k| !k.trim().is_empty());

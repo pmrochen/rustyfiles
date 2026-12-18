@@ -82,7 +82,13 @@ pub fn due(s: &Settings, f: &Facts) -> Option<Tip> {
         return None;
     }
     // asked for by something on screen, in the order they were
-    if let Some(t) = s.tips_waiting.iter().filter_map(|k| Tip::from_key(k)).find(|&t| !settled(t, s, f)) {
+    // (lite: no tip about a feature it leaves out)
+    let in_lite = |t: Tip| match t {
+        Tip::Dock => crate::lite::has(crate::lite::Feature::Dock),
+        Tip::Admin => crate::lite::has(crate::lite::Feature::AdminHelper),
+        _ => true,
+    };
+    if let Some(t) = s.tips_waiting.iter().filter_map(|k| Tip::from_key(k)).find(|&t| !settled(t, s, f) && in_lite(t)) {
         return Some(t);
     }
     // the speed it costs comes first, from the second start on (Quick setup or not: there it is one row among nine)
@@ -100,7 +106,7 @@ pub fn due(s: &Settings, f: &Facts) -> Option<Tip> {
     } else {
         after(Tip::FileManager, 2)
     }
-    .or_else(|| if s.starts >= 10 { after(Tip::Dock, 3) } else { None })
+    .or_else(|| if s.starts >= 10 && in_lite(Tip::Dock) { after(Tip::Dock, 3) } else { None })
 }
 
 /// Something on screen showed that a tip would help: it waits for its turn (once).
@@ -424,7 +430,14 @@ pub fn quick_setup(p: &Palette, width: f32, cx: &App) -> AnyElement {
     let n = now();
     // running in the background is on by default: its row is shown only while it is off, or it would be turned off by people who
     // take a switch that is on already for one they do not need (the user, 2026-12-11)
-    let items: Vec<Item> = ITEMS.into_iter().filter(|i| i.offered(&n) && !(*i == Item::Background && s.run_in_background)).collect();
+    // (lite: not the Dock, HyperGlass or the administrator helper, which it leaves out)
+    let in_lite = |i: Item| match i {
+        Item::Dock => crate::lite::has(crate::lite::Feature::Dock),
+        Item::Glass => crate::lite::has(crate::lite::Feature::HyperGlass),
+        Item::Admin => crate::lite::has(crate::lite::Feature::AdminHelper),
+        _ => true,
+    };
+    let items: Vec<Item> = ITEMS.into_iter().filter(|i| i.offered(&n) && !(*i == Item::Background && s.run_in_background) && in_lite(*i)).collect();
     let done = items.iter().filter(|i| i.is_on(s, &n)).count();
     let cols = if width >= 900. { 2 } else { 1 };
     let mut grid = div().grid().grid_cols(cols).gap_x_4().gap_y_1();

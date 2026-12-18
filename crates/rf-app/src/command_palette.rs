@@ -28,6 +28,14 @@ macro_rules! cmd {
 
 /// The commands the palette offers: the two terminal ones only where a terminal can start (`ctx_menu::can_open_terminal`).
 fn offered(mut cmds: Vec<Cmd>, terminal: bool) -> Vec<Cmd> {
+    // (lite: not the organizer, which it leaves out)
+    if !crate::lite::has(crate::lite::Feature::Organizer) {
+        cmds.retain(|c| c.label != crate::i18n::t("Klasörü düzenle"));
+    }
+    // (nor HyperDownload's "download from a link")
+    if !crate::lite::has(crate::lite::Feature::HyperDownload) {
+        cmds.retain(|c| c.label != crate::i18n::t("Bağlantıdan indir…"));
+    }
     if !terminal {
         let ours = [crate::i18n::t("Terminalde aç"), crate::i18n::t("Terminalde yönetici olarak aç")];
         cmds.retain(|c| !ours.contains(&c.label));

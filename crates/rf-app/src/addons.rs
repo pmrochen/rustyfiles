@@ -331,6 +331,10 @@ pub(crate) fn valid_version(v: &str) -> bool {
 
 /// The version of `id` that is installed, if one is.
 pub fn installed(id: &str) -> Option<Installed> {
+    // (lite: no add-ons, not even those the full app installed; they run other programs)
+    if !crate::lite::has(crate::lite::Feature::Addons) {
+        return None;
+    }
     let d = dir_of(id)?;
     let i: Installed = serde_json::from_slice(&std::fs::read(d.join(INSTALLED)).ok()?).ok()?;
     (valid_version(&i.version) && !i.exe.contains(['/', '\\', ':']) && d.join(&i.version).join(&i.exe).is_file()).then_some(i)

@@ -7328,6 +7328,8 @@ impl Workspace {
                 })
                 .await;
             // the label the drive had before the refresh takes it away, for its disconnected row
+            // (lite: forcing needs the administrator helper it leaves out, so the message has only OK)
+            let force = crate::lite::has(crate::lite::Feature::AdminHelper) || crate::admin_helper::eject_fake();
             let asked = cx.update(|window, cx| -> Option<(futures::channel::oneshot::Receiver<usize>, String)> {
                 let label = places
                     .read(cx)
@@ -7355,21 +7357,30 @@ impl Workspace {
                     Some(Err(e)) => format!("\n{e}"),
                     _ => String::new(),
                 };
-                let message = format!(
-                    "{}{why}\n\n{}",
-                    crate::i18n::t("Kullanımda: açık dosyaları kapatıp yeniden deneyin"),
-                    crate::i18n::t("Bu aygıt kullanımda. Zorla durdurmak kaydedilmemiş verileri kaybettirebilir.")
-                );
+                let message = if force {
+                    format!(
+                        "{}{why}\n\n{}",
+                        crate::i18n::t("Kullanımda: açık dosyaları kapatıp yeniden deneyin"),
+                        crate::i18n::t("Bu aygıt kullanımda. Zorla durdurmak kaydedilmemiş verileri kaybettirebilir.")
+                    )
+                } else {
+                    format!("{}{why}", crate::i18n::t("Kullanımda: açık dosyaları kapatıp yeniden deneyin"))
+                };
                 // Cancel is the last button and the explicit default: Enter and Escape leave the drive alone
-                let labels = vec![
-                    (crate::i18n::t("Zorla durdur").into(), crate::prompt::Kind::Danger),
-                    (crate::i18n::t("İptal").into(), crate::prompt::Kind::Normal),
-                ];
-                let rx = crate::prompt::pick_rich_with_default(crate::i18n::t("Güvenle çıkar"), message, None, labels, 1, window, cx);
+                let labels = if force {
+                    vec![
+                        (crate::i18n::t("Zorla durdur").into(), crate::prompt::Kind::Danger),
+                        (crate::i18n::t("İptal").into(), crate::prompt::Kind::Normal),
+                    ]
+                } else {
+                    vec![(crate::i18n::t("Tamam").into(), crate::prompt::Kind::Normal)]
+                };
+                let default = labels.len() - 1;
+                let rx = crate::prompt::pick_rich_with_default(crate::i18n::t("Güvenle çıkar"), message, None, labels, default, window, cx);
                 Some((rx, label))
             });
             let Ok(Some((rx, label))) = asked else { return };
-            if rx.await.unwrap_or(1) != 0 {
+            if rx.await.unwrap_or(1) != 0 || !force {
                 return;
             }
             let done = cx.background_executor().spawn(async move { crate::admin_helper::usb_stop(letter) }).await;

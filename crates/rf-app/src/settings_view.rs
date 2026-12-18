@@ -572,6 +572,8 @@ pub fn open_page(page: Page, cx: &mut App) {
 
 /// Opens a place of Settings. A category with one sub-page opens that sub-page (it has no list of cards).
 pub fn open_place(place: Place, cx: &mut App) {
+    // (lite: a page of a feature it leaves out opens General instead)
+    let place = crate::lite::visible_place(place);
     let subs = nav::subs(place.cat);
     let place = match place.sub {
         None if subs.len() == 1 => Place::sub(subs[0].sub),
@@ -931,6 +933,10 @@ pub(crate) fn shell(p: &Palette) -> Div {
 
 /// One setting row.
 pub(crate) fn card(p: &Palette, icon: L, title: &str, desc: Option<&str>, control: AnyElement) -> AnyElement {
+    // (lite: a row of a feature it leaves out, on a page it keeps)
+    if crate::lite::hides_row(title) {
+        return div().into_any_element();
+    }
     shell(p)
         .child(card_body(p, icon, title.to_string().into(), desc.map(|d| d.to_string().into()), Some(control)))
         .into_any_element()
@@ -1046,6 +1052,9 @@ fn disk_kinds(p: &Palette, s: &Settings, cx: &mut App) -> AnyElement {
 
 /// A card that opens to show `children` (state kept per `key`).
 fn expander(key: &'static str, p: &Palette, icon: L, title: &str, desc: Option<&str>, control: Option<AnyElement>, children: impl FnOnce() -> Vec<AnyElement>, cx: &mut App) -> AnyElement {
+    if crate::lite::hides_row(title) {
+        return div().into_any_element();
+    }
     let open = ui(cx).open.contains(key);
     let chevron = div()
         .id(SharedString::from(format!("exp-chev-{key}")))
@@ -1180,6 +1189,9 @@ pub(crate) fn section(p: &Palette, title: &str) -> AnyElement {
 }
 
 fn link_row(p: &Palette, id: &'static str, icon: L, title: &str, desc: Option<&str>, run: impl Fn(&mut Window, &mut App) + 'static) -> AnyElement {
+    if crate::lite::hides_row(title) {
+        return div().into_any_element();
+    }
     shell(p)
         .id(id)
         .hover(|s| s.bg(p.pressed))
@@ -1341,7 +1353,8 @@ pub fn render(p: &Palette, window: &mut Window, cx: &mut App, lens_owner: bool, 
             }
         }
     } else {
-        let found = matching(collect(p, &s, cx), &query);
+        // (lite: nothing from the pages of the features it leaves out)
+        let found: Vec<Found> = matching(collect(p, &s, cx), &query).into_iter().filter(|f| crate::lite::shows_sub(f.sub)).collect();
         let mut rows: Vec<AnyElement> = Vec::new();
         if found.is_empty() {
             rows.push(div().py_4().text_sm().text_color(p.text_secondary).child(t!("Eşleşen ayar yok")).into_any_element());
@@ -1464,7 +1477,7 @@ pub(crate) fn mark_found(title: String, window: &mut Window, cx: &mut App) {
 /// "İlgili ayarlar" at the end of a sub-page (`settings_related`): each a row with the setting's title and where it is; a click
 /// opens that sub-page with the row marked.
 fn related_rows(p: &Palette, sub: Sub) -> Vec<AnyElement> {
-    let links = crate::settings_related::related(sub);
+    let links: Vec<(Sub, &str)> = crate::settings_related::related(sub).iter().copied().filter(|(to, _)| crate::lite::shows_sub(*to)).collect();
     if links.is_empty() {
         return Vec::new();
     }
@@ -1878,6 +1891,13 @@ fn run_mode_card(p: &Palette, s: &Settings) -> AnyElement {
         rf_win::dialogs::starts_with_windows(),
         guard.as_ref().map(|g| rf_win::shell_switch::is_on(g)),
     );
+    // (lite: no Dock and no shell, whatever the full app set in the shared settings; only the first two modes)
+    let lite_has = |m: Mode| match m {
+        Mode::WithDock => crate::lite::has(crate::lite::Feature::Dock),
+        Mode::Shell => crate::lite::has(crate::lite::Feature::Shell),
+        _ => true,
+    };
+    let facts = Facts { dock: facts.dock && lite_has(Mode::WithDock), shell: facts.shell.filter(|_| lite_has(Mode::Shell)), ..facts };
     let now = crate::run_mode::mode_of(&facts);
     let desc = match now {
         Some(Mode::Beside) => t!("rustyfiles bir uygulama gibi açılır; klasörler, Win+E ve Windows'un görev çubuğu Explorer'da kalır."),
@@ -1912,7 +1932,7 @@ fn run_mode_card(p: &Palette, s: &Settings) -> AnyElement {
             )
     };
     let mut tiles: Vec<AnyElement> = Vec::new();
-    for m in Mode::ALL.into_iter().filter(|m| *m != Mode::Shell || guard.is_some()) {
+    for m in Mode::ALL.into_iter().filter(|m| (*m != Mode::Shell || guard.is_some()) && lite_has(*m)) {
         let (id, icon, line) = match m {
             Mode::Beside => ("run-mode-beside", L::AppWindow, t!("Yalnızca uygulama")),
             Mode::Instead => ("run-mode-instead", L::FolderOpen, t!("Klasörler ve Win+E rustyfiles'ta")),
@@ -2782,6 +2802,8 @@ fn backdrop_card(p: &Palette, s: &Settings) -> AnyElement {
             (BackdropPref::Glass, "HyperGlass".into()),
         ]
     };
+    // (lite: no HyperGlass to choose)
+    let choices: Vec<(BackdropPref, String)> = choices.into_iter().filter(|c| c.0 != BackdropPref::Glass || crate::lite::has(crate::lite::Feature::HyperGlass)).collect();
     let control = dropdown("backdrop", p, s.backdrop_in_use(), choices, |s, v| s.backdrop = v);
     let mut notes: Vec<String> = Vec::new();
     if !crate::settings::materials_available() && s.backdrop_in_use() != BackdropPref::Solid {

@@ -301,7 +301,8 @@ pub fn rules_of_folder(file: &RulesFile, dir: &Path) -> Vec<Rule> {
 
 /// Does the folder have rules? (The folder background menu offers "Klasörü düzenle" if so.)
 pub fn has_rules_for(dir: &Path, cx: &mut App) -> bool {
-    !rules_of_folder(&state(cx).file, dir).is_empty()
+    // (lite: the organizer's rules file is the full app's; lite leaves it to it)
+    crate::lite::has(crate::lite::Feature::Organizer) && !rules_of_folder(&state(cx).file, dir).is_empty()
 }
 
 // ---------------------------------------------------------------- the screens
@@ -361,6 +362,9 @@ pub fn edit_rule(id: Option<u32>, start: Option<Rule>, window: &mut Window, cx: 
 
 /// "Klasörü düzenle": the plan for the folder's rules, in a preview.
 pub fn organize_folder(dir: PathBuf, window: &mut Window, cx: &mut App) {
+    if !crate::lite::has(crate::lite::Feature::Organizer) {
+        return;
+    }
     ensure(cx);
     let rules = rules_of_folder(&cx.global::<Organizer>().file, &dir);
     if rules.is_empty() {

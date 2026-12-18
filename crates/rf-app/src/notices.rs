@@ -43,10 +43,11 @@ fn season_stamp() -> Option<String> {
 
 /// The notice that waits, if any. `helper_outdated`: `admin_helper::OUTDATED`.
 pub fn due(s: &Settings, helper_outdated: bool) -> Option<Notice> {
-    if helper_outdated {
+    if helper_outdated && crate::lite::has(crate::lite::Feature::AdminHelper) {
         return Some(Notice::HelperUpdate);
     }
-    if s.live_wallpaper_notice_due {
+    // (lite: the full app's desktop turned that on; lite has none)
+    if s.live_wallpaper_notice_due && crate::lite::has(crate::lite::Feature::Desktop) {
         return Some(Notice::LiveWallpaper);
     }
     if s.background_notice_due {

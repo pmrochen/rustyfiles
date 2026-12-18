@@ -97,7 +97,7 @@ fn launch(f: impl FnOnce() + Send + 'static) {
 /// Settings applied: holds the configured hotkey (or none). Registering waits for the hotkey
 /// thread, a few microseconds.
 pub fn sync(s: &Settings) {
-    if !hotkey_owner() {
+    if !hotkey_owner() || !crate::lite::has(crate::lite::Feature::HyperSearch) {
         return;
     }
     let want = s.quick_search.then(|| s.quick_search_keys.clone()).filter(|k| !k.trim().is_empty());

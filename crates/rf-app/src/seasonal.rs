@@ -32,7 +32,8 @@ pub const SEASON: Option<Season> = Some(Season { first: (2026, 12, 10), last: (2
 
 /// The season that holds today, if any.
 pub fn season_now() -> Option<Season> {
-    SEASON.filter(|s| s.holds(chrono::Local::now().date_naive()))
+    // (lite: no decorations, whatever the shared switch says)
+    SEASON.filter(|s| s.holds(chrono::Local::now().date_naive()) && crate::lite::has(crate::lite::Feature::Seasonal))
 }
 
 /// Whether the decorations are drawn now: the switch is on and a season holds today.

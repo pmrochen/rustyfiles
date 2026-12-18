@@ -88,7 +88,8 @@ pub const CATS: [(Cat, L, &str); 12] = [
     (Cat::ContextMenu, L::Menu, "Sağ tık menüsü"),
     (Cat::Input, L::Keyboard, "Klavye ve fare"),
     (Cat::Search, L::Search, "Arama"),
-    (Cat::Shell, L::PanelBottom, "Dock ve kabuk"),
+    // (lite: only the integration with Windows is left in this category, no Dock and no shell)
+    (Cat::Shell, L::AppWindow, "Windows ile bütünleşme"),
     (Cat::Look, L::Eye, "DirectLook"),
     (Cat::Addons, L::Package, "Eklentiler"),
     (Cat::Advanced, L::Wrench, "Gelişmiş"),
@@ -187,7 +188,8 @@ pub fn cat_of(sub: Sub) -> Cat {
 
 /// A category's sub-pages that are ready, in order.
 pub fn subs(cat: Cat) -> Vec<&'static SubInfo> {
-    SUBS.iter().filter(|i| i.cat == cat && i.ready).collect()
+    // (lite: not the pages of the features it leaves out)
+    SUBS.iter().filter(|i| i.cat == cat && i.ready && crate::lite::shows_sub(i.sub)).collect()
 }
 
 /// Where Settings stands: a category, and in it a sub-page or (`None`) the category's list of cards.

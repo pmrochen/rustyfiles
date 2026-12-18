@@ -1,6 +1,7 @@
 //! rustyfiles ve DirectLook'un ortak kodu; iki program da bu kütüphaneyi kullanır.
 
 mod actions;
+mod lite;
 mod lite_texts;
 mod admin_helper;
 mod torrent_choice;
@@ -267,7 +268,10 @@ pub(crate) fn install_panic_log() {
         // (the shell host's process also says it in the log, where the other exit reasons are)
         shell::exits::on_panic(info);
         // Explorer's desktop icons, if a see-through desktop of this process hid them (issue 2782)
-        rf_win::desktop::explorer_icons::show_back_now();
+        // (lite has no desktop of its own: the full app's may be hiding them on purpose)
+        if lite::has(lite::Feature::Desktop) {
+            rf_win::desktop::explorer_icons::show_back_now();
+        }
         prev(info);
     }));
 }
@@ -557,14 +561,22 @@ pub(crate) fn activate_main_services(cx: &mut App) {
     if std::env::var_os("RUSTYFILES_CONFIG_DIR").is_none() || std::env::var_os("RUSTYFILES_STATE_API").is_some() {
         state_api::apply(s.state_api, cx);
     }
-    dock::control::start_if_wanted(&s);
+    if lite::has(lite::Feature::Dock) {
+        dock::control::start_if_wanted(&s);
+    }
     // Win+E for the default file manager while no dock takes it (issue 44: Windows' newer Win+E skips the registry)
     shell::keylayer::watch_main(cx);
     // the folder organizer's watchers (only if a rule runs by itself); not in helper processes
-    organizer::init(cx);
+    if lite::has(lite::Feature::Organizer) {
+        organizer::init(cx);
+    }
     // Ferry (off until the user turns it on): only the main process listens
-    ferry::init(cx);
-    cx.background_spawn(async { crate::admin_helper::check_version() }).detach();
+    if lite::has(lite::Feature::Ferry) {
+        ferry::init(cx);
+    }
+    if lite::has(lite::Feature::AdminHelper) {
+        cx.background_spawn(async { crate::admin_helper::check_version() }).detach();
+    }
 }
 
 fn open_main_window_handle(
@@ -1027,6 +1039,10 @@ pub(crate) fn start_mark(step: &str) {
 }
 
 pub fn main() {
+    // lite: a part of a feature it leaves out was asked for (a shortcut or a script); nothing of it runs (see `lite::refuses_arg`)
+    if lite::refuses_arg(std::env::args().nth(1).as_deref()) {
+        std::process::exit(0);
+    }
     // `--delete-shared-desktop <path>...`: the elevated copy that deletes items of the Public Desktop after Windows' administrator
     // prompt, and nothing else: before the wait for an older copy and every other start-up step (see rf_win::desktop::shared_delete)
     if std::env::args().nth(1).as_deref() == Some(rf_win::desktop::shared_delete::ARG) {
@@ -1118,7 +1134,9 @@ pub fn main() {
         .init();
     start_mark("logging");
     // before any desktop of ours runs: Explorer's icons left hidden by a dock that was killed are shown again (issue 2782)
-    shell::cover::recover_explorer_icons();
+    if lite::has(lite::Feature::Desktop) {
+        shell::cover::recover_explorer_icons();
+    }
     // `rustyfiles --shell-restart [--log=<filter>|--log=off]`: the running shell host (or dock) ends and starts again, the guard does not
     // count it as a crash; with `--log` the new one logs with that filter (kept in log-filter.txt until `--log=off`)
     if std::env::args().nth(1).as_deref() == Some("--shell-restart") {
@@ -1132,7 +1150,7 @@ pub fn main() {
     // The start at sign-in: the dock first, before anything of the app's own is prepared (see `dock::control::start_early`). One
     // line in the log says how long after Explorer this process came, so that a slow sign-in can be read from the log afterwards.
     // Not for a test copy that runs beside the real app.
-    if std::env::args().nth(1).as_deref() == Some(background::START_ARG) && std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_none() {
+    if std::env::args().nth(1).as_deref() == Some(background::START_ARG) && std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_none() && lite::has(lite::Feature::Dock) {
         let age = rf_win::process_age_ms();
         let started = dock::control::start_early(&settings::Settings::load());
         let after_explorer = rf_win::explorer_age_ms().map(|e| e.saturating_sub(rf_win::process_age_ms()));
@@ -1148,7 +1166,7 @@ pub fn main() {
     // rustyfiles is this session's shell but its guard is gone (an update ends it): started again first (see `shell::lost_guard`).
     // Only a start the user means (Velopack starts the app with no argument): never the background start, which a guard (or
     // Explorer) makes, and never a test copy.
-    if std::env::var_os("RUSTYFILES_CONFIG_DIR").is_none() && std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_none() && !std::env::args().nth(1).is_some_and(|a| a.starts_with("--")) {
+    if std::env::var_os("RUSTYFILES_CONFIG_DIR").is_none() && std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_none() && !std::env::args().nth(1).is_some_and(|a| a.starts_with("--")) && lite::has(lite::Feature::Shell) {
         std::thread::spawn(shell::lost_guard::restart_if_lost);
     }
 
@@ -1353,7 +1371,9 @@ pub fn main() {
             std::sync::atomic::Ordering::Relaxed,
         );
         // the switch for the jobs that need administrator rights shows whether the helper's task is there
-        crate::admin_helper::refresh_state();
+        if lite::has(lite::Feature::AdminHelper) {
+            crate::admin_helper::refresh_state();
+        }
     });
 
     // more folders on the command line (`rustyfiles.exe "C:\My Pictures" "D:\My Videos"`): each one a tab of the same window, after the
@@ -1498,7 +1518,7 @@ pub fn main() {
     let primary_instance = _instance.is_some() && pick.is_none() && !quick_search && !bar_preview && !dock;
     // the pointer motion blur's helper belongs to this process while the Dock is off (see cursor_blur); before the settings load,
     // which starts it. (A test copy beside the real app counts too, so the effect can be tried there.)
-    cursor_blur::MAIN_OWNER.store((primary_instance || multi) && pick.is_none() && !quick_search && !bar_preview && !dock && !snip_only, std::sync::atomic::Ordering::Relaxed);
+    cursor_blur::MAIN_OWNER.store(lite::has(lite::Feature::HyperMouse) && (primary_instance || multi) && pick.is_none() && !quick_search && !bar_preview && !dock && !snip_only, std::sync::atomic::Ordering::Relaxed);
     let (ipc_tx, ipc_rx) = futures::channel::mpsc::unbounded::<String>();
     // second launches: each comes with the acknowledgement it waits for (the other senders of ipc_tx need none)
     let (launch_tx, launch_rx) = futures::channel::mpsc::unbounded::<(String, rf_win::handover::Ack)>();
@@ -1528,7 +1548,9 @@ pub fn main() {
     }
     if !multi && !elevated_one_shot {
         // the dock's file search has a pipe of its own (an older main app never sees its requests as launch arguments)
-        search_pipe::serve(ipc_tx.clone());
+        if lite::has(lite::Feature::Dock) {
+            search_pipe::serve(ipc_tx.clone());
+        }
         rf_win::handover::serve(move |m, ack| {
             let _ = launch_tx.unbounded_send((m, ack));
         });
@@ -1634,7 +1656,9 @@ pub fn main() {
             }
             None => {
                 installer::count_start(cx);
-                donate::refresh();
+                if lite::has(lite::Feature::Donate) {
+                    donate::refresh();
+                }
                 start_mark("opening the window");
                 let start = if explicit_this_pc {
                     start
@@ -1681,13 +1705,13 @@ pub fn main() {
         installer::set_beta_updates(cx.global::<settings::Settings>().beta_updates);
         installer::spawn_checks(cx, |cx| cx.refresh_windows());
         // add-on updates: looked for in the background, offered in the status bar (or installed, when the user wants that)
-        if !bar_preview {
+        if !bar_preview && lite::has(lite::Feature::Addons) {
             addons_page::start_checks(cx);
         }
         // The add-ons move out of rustyfiles' own folder, where an update ended them (see `addons::root`); HyperDownload's browser
         // registration then names its new place. Otherwise that registration is written again only when an older rustyfiles
         // wrote it without an extension id this one knows.
-        if std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_none() && !bar_preview {
+        if std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_none() && !bar_preview && lite::has(lite::Feature::Addons) {
             let _ = std::thread::Builder::new().name("hd-host".into()).spawn(|| {
                 if addons::move_out_of_the_app_folder().iter().any(|id| id == hyperdownload::ID) {
                     hyperdownload::register_host();
@@ -1749,8 +1773,12 @@ pub fn main() {
         if !elevated_one_shot {
             background::init(cx);
         }
-        quick_search::init(cx);
-        usb_hotkey::init(cx);
+        if lite::has(lite::Feature::HyperSearch) {
+            quick_search::init(cx);
+        }
+        if lite::has(lite::Feature::UsbHotkey) {
+            usb_hotkey::init(cx);
+        }
         // GPUI would quit by itself when the last window closes (QuitMode::Default on Windows):
         // that cut running copies in half and makes background mode impossible. We decide.
         cx.set_quit_mode(gpui_kit::QuitMode::Explicit);
