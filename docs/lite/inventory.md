@@ -224,6 +224,9 @@ can say "keep this one" afterwards. A new feature the rules cannot place (it fit
 - README: a lite README (what lite is, what it leaves out and why, side-by-side install, credit and
   link to upstream, MIT license and copyright kept).
 - About page: "rustyfiles lite is based on rustyfiles by Özer Güzel and contributors", link to upstream.
+  Lite's own texts (the credit) are in `crates/rf-app/src/lite_texts.rs`, in every language the app has, and not in
+  `i18n_en.rs` or `locales/*.json`, so a sync never conflicts in the translations. A new upstream language needs its line
+  there (a test says so). Lite's issues are on this repository; the installer's publisher is Paweł Mrocheń.
 
 ## 7. Releases
 

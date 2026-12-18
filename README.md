@@ -21,8 +21,11 @@ and its contributors. Every line of the file manager is theirs: lite only switch
 file manager, gives the program its own name, and installs beside rustyfiles instead of over it.
 
 Everything about how rustyfiles works, how fast it is and what it can do is in
-[rustyfiles' own README](https://github.com/gelenmedya/rustyfiles#readme). Problems that are not about
-lite itself belong there too, in [rustyfiles' issues](https://github.com/gelenmedya/rustyfiles/issues).
+[rustyfiles' own README](https://github.com/gelenmedya/rustyfiles#readme).
+
+Something wrong with lite, or an idea for it? Open an [issue here](https://github.com/pmrochen/rustyfiles/issues). A problem
+that rustyfiles has too belongs in [rustyfiles' issues](https://github.com/gelenmedya/rustyfiles/issues), where it can be
+fixed for both.
 
 ## What lite is
 

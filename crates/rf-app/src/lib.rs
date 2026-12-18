@@ -1,6 +1,7 @@
 //! rustyfiles ve DirectLook'un ortak kodu; iki program da bu kütüphaneyi kullanır.
 
 mod actions;
+mod lite_texts;
 mod admin_helper;
 mod torrent_choice;
 mod state_api;
