@@ -121,6 +121,8 @@ jobs:
           $body = ($body -join "`n")
           $cut = $body.IndexOf('<!-- virustotal -->')
           if ($cut -ge 0) { $body = $body.Substring(0, $cut).TrimEnd() }
+          # (nor upstream's SourceForge download button, which downloads the full rustyfiles: any link to sourceforge.net, alone on its line)
+          $body = [regex]::Replace($body, '(?m)^[ \t]*\[!\[[^\]]*\]\([^)]*\)\]\(https?://(www\.)?sourceforge\.net/[^)]*\)[ \t]*\r?\n?', '').TrimEnd()
           $body = [regex]::Replace($body, '(?<![\w/&`\[])#(\d+)\b', 'gelenmedya/rustyfiles#$1')
           $body = [regex]::Replace($body, '(?<![\w`/])@([A-Za-z0-9][A-Za-z0-9-]*)', '`@$1`')
           $head = "rustyfiles lite ${{ steps.v.outputs.version }} is built from [rustyfiles $($up.TrimStart('v'))](https://github.com/gelenmedya/rustyfiles/releases/tag/$up). " +
