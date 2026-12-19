@@ -634,6 +634,8 @@ crate rf-shellguard seen
 crate rf-win seen
 crate rustdecoder seen
 
+platform windows keep
+
 reach crates/rf-app/src/addons.rs:net seen
 reach crates/rf-app/src/bench_view.rs:net seen
 reach crates/rf-app/src/hyperdownload.rs:net seen

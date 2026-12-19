@@ -10,6 +10,8 @@ that document decides, this one says how.
 - `lite` is upstream's latest **stable** release plus lite's commits. It started at upstream's `v1.3.0`.
 - Lite follows upstream's stable releases only (tags `vX.Y.Z`, no pre-releases), and its version is upstream's: upstream `v1.4.0`
   becomes `lite-v1.4.0`. There are no lite-only releases (inventory, section 7).
+- Lite builds for Windows x64 and ARM64 today. **Linux joins with the first stable upstream release that ships a Linux build**
+  (inventory, section 9), in that release's sync, not later.
 
 ## Where lite differs from upstream
 
@@ -51,6 +53,9 @@ Upstream's `release.yml` and `sign-test.yml` stay untouched and never run here.
    - **`gate` went down or is gone:** a switch of lite's was lost in the merge. Find it in the diff against `lite` and put it back.
    - **`name` went up:** upstream added a place that names its own program, DLL, app ID or repository. If lite must use its own
      name there (most places that start, find or register the program), use `rf_core::lite`'s constant.
+   - **new `platform linux`:** upstream's stable release now builds Linux. Mark it `keep` and add Linux to lite in this sync,
+     by the list in the inventory's section 9 (lite's own `linux` job in `lite-release.yml`, lite's names in the packages and
+     in `rf-linux`, lite's icon). A `platform` marked `keep` that `lite-release.yml` does not build fails the check.
    - **lite's own file is missing**, or a `sub` marked `hide` that `lite.rs` does not hide: fix the tree, not the record.
 
    Then `python scripts/lite/check.py --update`, set each `new` item to `keep` or `hide`, and run the check again until it says
@@ -60,12 +65,14 @@ Upstream's `release.yml` and `sign-test.yml` stay untouched and never run here.
    a test of upstream's that fails is not fixed, skipped or loosened on lite.
 6. **Pull request into `lite`.** Title: `Lite follows rustyfiles X.Y.Z`. The body lists:
    - what upstream's release brings (a link to its release notes),
+   - a platform lite starts building (Linux), with the package names,
    - every new feature lite **hides**, with the rule that hid it, so you can say "keep this one",
    - anything under **needs a decision**,
    - the conflicts and how each was resolved,
    - lite-check's output before and after.
 7. **Merge** with a merge commit (no squash, so upstream's history stays as it is), once CI passes. A sync whose lite-check found
-   nothing new and whose CI passes may be merged by the sync job itself; anything hidden or needing a decision waits for a person.
+   nothing new and whose CI passes may be merged by the sync job itself; anything hidden, needing a decision, or a new platform
+   waits for a person.
 8. **Release.** Tag the merge on `lite`: `git tag -a lite-vX.Y.Z -m "rustyfiles lite X.Y.Z"` and push the tag.
    `lite-release.yml` builds x64 and ARM64, packs `rustyfiles-lite` and publishes the release that installed copies update from,
    with upstream's release notes under one line about lite. A tag with a hyphen (`lite-vX.Y.Z-test.1`) is published as a

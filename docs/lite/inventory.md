@@ -237,7 +237,8 @@ can say "keep this one" afterwards. A new feature the rules cannot place (it fit
   lite-only releases: a lite-only fix waits for the next upstream release, and a fix that is not
   about lite is sent upstream.
 - **Platforms:** Windows x64 and Windows on ARM64. No macOS app (`macos/`, `crates/rf-mac` are left as
-  upstream has them and are not built).
+  upstream has them and are not built). **Linux joins** with the first stable upstream release that ships a Linux build
+  (section 9).
 - **Code signing:** not at first (SmartScreen warns, as it does for upstream's unsigned builds); later.
 - **Workflow:** `.github/workflows/lite-release.yml`, on a `lite-v*` tag. Upstream's `release.yml` stays as it is
   and never runs here (upstream's `v*` tags are not pushed to this repository). The release notes are upstream's
@@ -260,3 +261,33 @@ can say "keep this one" afterwards. A new feature the rules cannot place (it fit
 9. Rules 10 and 11 added to section 5.
 10. The rest of the Hide list stays hidden.
 11. Organizer: hidden. macOS: skipped. ARM64: included. Code signing: later. Version: upstream's.
+
+## 9. Linux (decided 2026-12-19, not built yet)
+
+Lite gets a Linux build as soon as a **stable** (not beta) upstream release ships one. Lite follows only stable releases, so
+this is the first sync whose merged `.github/workflows/release.yml` builds Linux packages: lite-check then reports
+`platform linux` as new, and that sync adds Linux to lite instead of leaving it for later. Upstream calls its Linux download
+"experimental" in `release.yml`; that mark does not hold lite back (rule 7 is about features, not about a platform).
+
+Upstream's state on 2026-12-19: its `main` (after `v1.3.0`) has a `linux` job in `release.yml` (a Debian package, an RPM and
+an AppImage for x86_64, built in Ubuntu 20.04 by `packaging/linux/*.sh`) and two Linux checks in `ci.yml`. `v1.3.0` has
+neither, so the next stable upstream release is probably the one.
+
+What the sync that adds Linux does, in the same pull request:
+
+1. **Release:** a `linux` job in `lite-release.yml`, copied from upstream's, publishing `rustyfiles-lite-linux-x86_64.deb`,
+   `.rpm`, `.AppImage` and their SHA-256 sums on lite's release.
+2. **Names,** as section 2 did for Windows: the program `rustyfiles-lite` (the `[[bin]]` is already renamed), the package name
+   `rustyfiles-lite`, its `.desktop` file and icon names, the instance and IPC names in `rf-linux` (`instance_name`,
+   `APP_NAME`, the `serve`/`acquire` names), so both programs install and run side by side. Lite's packaging scripts are its
+   own copies under `packaging/linux/lite/` (upstream's stay untouched). Settings and data stay shared, as on Windows.
+3. **Icon and look:** lite's icon (`crates/rf-app/assets/lite/`) in the packages and the `.desktop` file.
+4. **Hidden features** behave the same on Linux: `lite.rs` already decides for every platform. Whatever upstream adds only for
+   Linux (a desktop or panel integration, a role such as the default file manager in `mimeapps.list`) is sorted by section 5
+   like anything else, rule 11 included.
+5. **CI:** upstream's two Linux checks in `ci.yml` run unchanged.
+6. **lite-check:** set `platform linux keep` in `surface.txt`; from then on the check fails if `lite-release.yml` stops
+   building Linux. Its `name` count does not yet see the Linux program's bare name `rustyfiles`; extend `FULL_NAME` for the
+   Linux names in the same pull request.
+
+The release notes and README say which Linux packages lite has and that they need no Windows parts.

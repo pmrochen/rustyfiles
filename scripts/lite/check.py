@@ -9,6 +9,7 @@ The tree's "surface" is read from the source with plain text matching, no build 
   arg      a command-line argument ("--name" text in rf-app and rf-win)               sorted: keep / hide
   setting  a field of the shared `Settings` struct                                    sorted: keep / hide
   crate    a member of the Cargo workspace                                            sorted: keep / hide
+  platform a system upstream's release.yml builds for (windows, macos, linux)          sorted: keep / hide
   reach    a file that reaches outside lite's window: a global hotkey or hook, a tray
            icon, a scheduled task, its own network client (rules 2, 4 and 5)           sorted: keep / hide
   gate     how often a file of upstream's calls into lite's modules (`lite::`)        a count
@@ -19,6 +20,9 @@ A new item is written as `new` by --update and fails the check until it is chang
 inventory's section 5 (and, for `hide`, actually hidden in lite.rs). A `gate` count that went down means a sync lost one of lite's
 switches (a conflict resolved with upstream's side), the one mistake that otherwise shows only on a real window. A `name` count that
 went up means upstream added a place that names its own program, which lite may need to name its own instead.
+
+A `platform` marked keep must be built by lite's own lite-release.yml too: Linux joins lite with the first stable upstream
+release that builds it (docs/lite/inventory.md, section 9), and from then on the check fails if lite stops building it.
 
 Two cross-checks against lite.rs: a sub-page marked `hide` is one that `feature_of` maps to a feature, and the other way round; and
 every file lite owns is still there.
@@ -33,7 +37,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 SURFACE = ROOT / "scripts" / "lite" / "surface.txt"
 APP = ROOT / "crates" / "rf-app" / "src"
 
-SORTED = ("sub", "arg", "setting", "crate", "reach")
+SORTED = ("sub", "arg", "setting", "crate", "platform", "reach")
 COUNTED = ("gate", "name")
 STATUSES = ("seen", "keep", "hide", "new")
 
@@ -65,6 +69,14 @@ REACH = {
 # The full app's own names: its program, its dialog DLL, its app ID, its repository.
 FULL_NAME = re.compile(r"\brustyfiles\.exe\b|\brustyfiles_dialog\.dll\b|\bvelopack\.rustyfiles\b(?!-)|gelenmedya/rustyfiles")
 
+# How a release workflow shows that it builds for a system.
+PLATFORM = {
+    "windows": re.compile(r"runs-on:\s*windows-"),
+    "macos": re.compile(r"runs-on:\s*macos-"),
+    "linux": re.compile(r"packaging/linux/|runs-on:\s*ubuntu-[^\n]*\n(?:[^\n]*\n){0,3}\s*container:"),
+}
+WORKFLOWS = ROOT / ".github" / "workflows"
+
 GATE = re.compile(r"\blite::")
 ARG = re.compile(r'"(--[a-z][a-z0-9-]*)=?')
 
@@ -91,6 +103,13 @@ def block(text, start):
     return text[m.end():end]
 
 
+def platforms(workflow):
+    """The systems a release workflow builds for."""
+    path = WORKFLOWS / workflow
+    text = read(path) if path.exists() else ""
+    return {name for name, pat in PLATFORM.items() if pat.search(text)}
+
+
 def surface():
     """{(kind, key): value}: value is None for the sorted kinds and a count for the counted ones."""
     items = {}
@@ -108,6 +127,8 @@ def surface():
     members = re.search(r"^members\s*=\s*\[(.*?)\]", cargo, re.M | re.S)
     for m in re.findall(r'"([^"]+)"', members.group(1) if members else ""):
         items[("crate", m.rsplit("/", 1)[-1])] = None
+    for name in platforms("release.yml"):
+        items[("platform", name)] = None
     own = set(OWN)
     for p in rust_files("crates/rf-app/src", "crates/rf-win/src"):
         if rel(p) in own:
@@ -205,6 +226,11 @@ def main():
                 problems.append(f"sub: {key} is gone upstream; take it out of lite.rs")
             else:
                 notes.append(f"{kind}: {key} is gone upstream")
+
+    built = platforms("lite-release.yml")
+    for (kind, key), value in sorted(base.items()):
+        if kind == "platform" and value == "keep" and key not in built:
+            problems.append(f"platform: {key} is marked keep, but lite-release.yml does not build it")
 
     hidden = hidden_subs()
     for (kind, key), value in sorted(base.items()):
