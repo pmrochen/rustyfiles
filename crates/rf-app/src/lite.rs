@@ -132,8 +132,26 @@ fn refuses_arg_with(first: Option<&str>, has: impl Fn(Feature) -> bool) -> bool 
 /// catching Explorer's folder windows, follows it: with both apps installed and the switch on in the shared settings, only the one
 /// that holds the role closes an Explorer window and opens the folder (docs/lite/inventory.md, rule 11).
 pub fn holds_default_fm() -> bool {
-    rf_win::default_fm::registered_exe(rf_win::default_fm::CLASSES)
-        .is_some_and(|exe| exe.file_name().is_some_and(|n| rf_core::lite::is_exe(&n.to_string_lossy())))
+    // (Linux: as last read by `holders`, since asking means starting xdg-mime and this is asked on the interface thread; Linux has no
+    // Explorer windows to catch, so nothing waits on the answer there)
+    if cfg!(not(windows)) {
+        return holders().1 == rf_core::lite::Holder::Lite;
+    }
+    fm_holder_now() == rf_core::lite::Holder::Lite
+}
+
+/// Who holds the default file manager role now: the program Windows' folder verb starts, or on Linux the desktop entry mimeapps.list
+/// names for folders. It asks the system, so it is not for the interface thread.
+fn fm_holder_now() -> rf_core::lite::Holder {
+    #[cfg(windows)]
+    {
+        let exe = rf_win::default_fm::registered_exe(rf_win::default_fm::CLASSES);
+        rf_core::lite::default_fm_holder(exe.as_ref().map(|e| e.to_string_lossy()).as_deref())
+    }
+    #[cfg(not(windows))]
+    {
+        rf_core::lite::linux::default_fm_holder(rf_win::lite::default_fm_desktop_id().as_deref())
+    }
 }
 
 /// Who holds the Open/Save dialogs, and who holds the default file manager role, as last read (see [`holders`]).
@@ -150,8 +168,7 @@ pub fn holders() -> (rf_core::lite::Holder, rf_core::lite::Holder) {
     if now.saturating_sub(last) > 2000 && HOLDERS_READ_MS.compare_exchange(last, now, Relaxed, Relaxed).is_ok() {
         std::thread::spawn(|| {
             let dialogs = rf_core::lite::dialogs_holder(&rf_win::dialog_reg::registered_paths(rf_win::dialog_reg::CLASSES));
-            let exe = rf_win::default_fm::registered_exe(rf_win::default_fm::CLASSES);
-            let fm = rf_core::lite::default_fm_holder(exe.as_ref().map(|e| e.to_string_lossy()).as_deref());
+            let fm = fm_holder_now();
             *HOLDERS.lock().unwrap_or_else(|e| e.into_inner()) = Some((dialogs, fm));
         });
     }

@@ -44,6 +44,37 @@ pub fn is_exe(file_name: &str) -> bool {
     file_name.eq_ignore_ascii_case(EXE)
 }
 
+/// Lite's names on Linux (docs/lite/inventory.md, section 9): the packages install the program into the system's own folders,
+/// beside the full rustyfiles', so every name differs from it.
+pub mod linux {
+    /// The program in `/usr/bin` (Cargo's `[[bin]]` of rf-app), and the packages' name. The packages put it and DirectLook in
+    /// `/usr/lib/rustyfiles-lite/` (DirectLook is found beside the program, and `/usr/bin/directlook` is the full app's), with a
+    /// link in `/usr/bin`.
+    pub const PROGRAM: &str = "rustyfiles-lite";
+    /// The window's app id (Wayland) and class (X11), which the desktop entry names to group the windows under its icon.
+    pub const APP_ID: &str = "com.rustyfiles.lite.linux";
+    /// The desktop entry, `<APP_ID>.desktop`: it is also the name mimeapps.list gives the default file manager.
+    pub const DESKTOP_ID: &str = "com.rustyfiles.lite.linux.desktop";
+    /// The icon's name in the icon theme.
+    pub const ICON: &str = "rustyfiles-lite";
+
+    /// The full rustyfiles' names on Linux.
+    pub mod full {
+        pub const DESKTOP_ID: &str = "com.rustyfiles.linux.desktop";
+    }
+
+    /// Who holds the default file manager role, from the desktop entry mimeapps.list names for `inode/directory` (`None` or empty:
+    /// nobody set one).
+    pub fn default_fm_holder(desktop_id: Option<&str>) -> super::Holder {
+        match desktop_id.map(str::trim) {
+            None | Some("") => super::Holder::Nobody,
+            Some(DESKTOP_ID) => super::Holder::Lite,
+            Some(full::DESKTOP_ID) => super::Holder::Full,
+            Some(_) => super::Holder::Other,
+        }
+    }
+}
+
 /// The full rustyfiles' own names, for the roles that one program holds at a time (inventory, section 2 and rule 11).
 pub mod full {
     /// Its program file.
@@ -109,6 +140,17 @@ mod tests {
         assert_eq!(EXE, format!("{INSTANCE}.exe"));
         assert!(DIALOG_DLL.ends_with(".dll") && !DIALOG_DLL.contains('-'), "a cdylib's name has no hyphen");
         assert!(is_exe("RUSTYFILES-LITE.EXE") && !is_exe("rustyfiles.exe"));
+    }
+
+    #[test]
+    fn the_linux_names_fit_together() {
+        assert_eq!(linux::DESKTOP_ID, format!("{}.desktop", linux::APP_ID));
+        assert_eq!(linux::PROGRAM, INSTANCE);
+        assert_eq!(linux::default_fm_holder(Some("com.rustyfiles.lite.linux.desktop")), Holder::Lite);
+        assert_eq!(linux::default_fm_holder(Some("com.rustyfiles.linux.desktop\n")), Holder::Full);
+        assert_eq!(linux::default_fm_holder(Some("thunar.desktop")), Holder::Other);
+        assert_eq!(linux::default_fm_holder(Some("")), Holder::Nobody);
+        assert_eq!(linux::default_fm_holder(None), Holder::Nobody);
     }
 
     #[test]

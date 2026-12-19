@@ -10,8 +10,8 @@ that document decides, this one says how.
 - `lite` is upstream's latest **stable** release plus lite's commits. It started at upstream's `v1.3.0`.
 - Lite follows upstream's stable releases only (tags `vX.Y.Z`, no pre-releases), and its version is upstream's: upstream `v1.4.0`
   becomes `lite-v1.4.0`. There are no lite-only releases (inventory, section 7).
-- Lite builds for Windows x64 and ARM64 today. **Linux joins with the first stable upstream release that ships a Linux build**
-  (inventory, section 9), in that release's sync, not later.
+- Lite builds for Windows x64 and ARM64, and since 1.3.1 for Linux x86_64 and aarch64 (Debian package, RPM, AppImage; inventory,
+  section 9).
 
 ## Where lite differs from upstream
 
@@ -24,6 +24,8 @@ Lite keeps its changes few and in its own files, so a merge seldom conflicts:
 | `crates/rf-core/src/lite.rs`, `crates/rf-win/src/lite.rs` | Lite's names (program, DLL, instance names) and who holds a role |
 | `crates/rf-app/assets/lite/`, `tools/lite/` | Icon, wordmark, splash, and the tool that makes them |
 | `.github/workflows/lite-release.yml` | Lite's release, on a `lite-v*` tag |
+| `packaging/linux/lite/` | Lite's Linux packages (deb, rpm, AppImage), beside upstream's `packaging/linux/` |
+| `crates/rf-linux/src/lite.rs` | What lite asks Linux about the full app beside it |
 | `docs/lite/`, `scripts/lite/`, `LITE.md` | The inventory, the checks, this file |
 
 Everywhere else lite changes lines in upstream's files: the gates and the names. Such a line calls into a `lite::` module
@@ -53,9 +55,9 @@ Upstream's `release.yml` and `sign-test.yml` stay untouched and never run here.
    - **`gate` went down or is gone:** a switch of lite's was lost in the merge. Find it in the diff against `lite` and put it back.
    - **`name` went up:** upstream added a place that names its own program, DLL, app ID or repository. If lite must use its own
      name there (most places that start, find or register the program), use `rf_core::lite`'s constant.
-   - **new `platform linux`:** upstream's stable release now builds Linux. Mark it `keep` and add Linux to lite in this sync,
-     by the list in the inventory's section 9 (lite's own `linux` job in `lite-release.yml`, lite's names in the packages and
-     in `rf-linux`, lite's icon). A `platform` marked `keep` that `lite-release.yml` does not build fails the check.
+   - **new `platform`:** upstream's release builds for a system lite does not have yet. Lite follows upstream onto a new platform
+     in the same sync, as it did for Linux in 1.3.1 (inventory, section 9): mark it `keep` and build it in `lite-release.yml`. A
+     `platform` marked `keep` that `lite-release.yml` does not build fails the check.
    - **lite's own file is missing**, or a `sub` marked `hide` that `lite.rs` does not hide: fix the tree, not the record.
 
    Then `python scripts/lite/check.py --update`, set each `new` item to `keep` or `hide`, and run the check again until it says
