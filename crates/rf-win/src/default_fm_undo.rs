@@ -26,7 +26,7 @@ pub const ARCHIVE_VERBS: [&str; 2] = [r"CompressedFolder\shell\open", r"ArchiveF
 /// (Windows types a file by its last extension: a `.tar.gz` is a `.gz` to it.)
 pub const ARCHIVE_EXTS: [&str; 13] = [".zip", ".7z", ".rar", ".tar", ".tgz", ".txz", ".tzst", ".tbz2", ".tbz", ".gz", ".bz2", ".xz", ".zst"];
 // (lite: lite's own names, so the full rustyfiles' registration beside it is left alone. Literals, not `rf_core::lite`, because the
-// launcher compiles this file in without rf-core; a test in default_fm.rs checks they match)
+// launcher compiles this file in without rf-core; a test in lite.rs checks they match)
 pub const PROGID: &str = "rustyfiles-lite.Archive";
 /// Name under RegisteredApplications (`ms-settings:defaultapps?registeredAppUser=rustyfiles`).
 pub const APP_NAME: &str = "rustyfiles-lite";

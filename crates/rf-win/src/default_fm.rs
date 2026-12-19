@@ -305,13 +305,6 @@ fn note_in(log: &std::path::Path, arg: &str, now: u128) {
 
 #[cfg(test)]
 mod tests {
-    /// (lite: default_fm_undo.rs writes lite's names as literals, as the launcher builds it without rf-core)
-    #[test]
-    fn the_undo_files_names_are_lites() {
-        assert_eq!(APP_NAME, rf_core::lite::INSTANCE);
-        assert_eq!(PROGID, format!("{}.Archive", rf_core::lite::INSTANCE));
-    }
-
     /// Issue (Discord, 2026-11-29): another file manager's `Directory\shell\open` is seen, taken over with a backup, and given back.
     #[test]
     fn another_programs_folder_handler_is_seen_taken_over_and_given_back() {

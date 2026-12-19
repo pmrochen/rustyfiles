@@ -18,3 +18,15 @@ pub fn app_runs(app: &str) -> bool {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// The files the launcher compiles in as well (dialog_reg.rs, default_fm_undo.rs) cannot name rf-core, so they write lite's
+    /// names as literals: they must be lite's.
+    #[test]
+    fn the_launchers_shared_files_use_lites_names() {
+        assert_eq!(crate::dialog_reg::DLL_NAME, rf_core::lite::DIALOG_DLL);
+        assert_eq!(crate::default_fm_undo::APP_NAME, rf_core::lite::INSTANCE);
+        assert_eq!(crate::default_fm_undo::PROGID, format!("{}.Archive", rf_core::lite::INSTANCE));
+    }
+}
