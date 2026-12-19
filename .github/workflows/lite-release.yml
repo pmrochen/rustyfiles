@@ -125,7 +125,7 @@ jobs:
           $body = [regex]::Replace($body, '(?<![\w`/])@([A-Za-z0-9][A-Za-z0-9-]*)', '`@$1`')
           $head = "rustyfiles lite ${{ steps.v.outputs.version }} is built from [rustyfiles $($up.TrimStart('v'))](https://github.com/gelenmedya/rustyfiles/releases/tag/$up). " +
             "Below are rustyfiles' notes for it; what they say about features that lite leaves out does not apply.`n`n" +
-            "Download ``rustyfiles-lite-win-Setup.exe``, or ``rustyfiles-lite-win-arm64-Setup.exe`` for Windows on ARM. " +
+            "Download ``rustyfiles-lite-win-x64-Setup.exe``, or ``rustyfiles-lite-win-arm64-Setup.exe`` for Windows on ARM. " +
             "The installer is not code-signed: if Windows says ""Windows protected your PC"", click **More info**, then **Run anyway**."
           Set-Content -Path notes.md -Encoding utf8 -Value "$head`n`n---`n`n$body`n"
           Get-Content notes.md | Select-Object -First 12
@@ -143,12 +143,14 @@ jobs:
       - name: Previous release (for delta updates)
         continue-on-error: true
         # (there is none before lite's first release: that one is packed without a delta)
-        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '' }}
+        run: vpk download github -c win-x64 --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '' }}
       - name: Pack
         # (--signTemplate does no signing here: it is how scripts/vpk-sign.ps1 puts our launcher in place of Velopack's stub)
         # (--packTitle is the program's file name, not "rustyfiles lite": Velopack 1.2.161 names the portable zip's root launcher
         # after the title, and that file must be rustyfiles-lite.exe; the title is also the shortcuts' name, so they read the same)
-        run: vpk pack -u rustyfiles-lite -v ${{ steps.v.outputs.version }} -p publish -e rustyfiles-lite.exe --packTitle "rustyfiles-lite" --packAuthors "Paweł Mrocheń" -i crates/rf-app/assets/lite/rustyfiles-lite.ico -s crates/rf-app/assets/lite/splash.gif --splashProgressColor "#ff7a2a" --releaseNotes notes.md --signParallel 1 --signTemplate "powershell -NoProfile -ExecutionPolicy Bypass -File ${{ github.workspace }}/scripts/vpk-sign.ps1 ${{ github.workspace }}/launcher/x64/rustyfiles-launcher.exe {{file}}"
+        # (x64 is a channel of its own too, win-x64, unlike upstream's "win": its files then say x64 as ARM64's say arm64. An
+        # installed copy updates from the channel it was packed with, so this name must never change again)
+        run: vpk pack -u rustyfiles-lite -v ${{ steps.v.outputs.version }} -c win-x64 -p publish -e rustyfiles-lite.exe --packTitle "rustyfiles-lite" --packAuthors "Paweł Mrocheń" -i crates/rf-app/assets/lite/rustyfiles-lite.ico -s crates/rf-app/assets/lite/splash.gif --splashProgressColor "#ff7a2a" --releaseNotes notes.md --signParallel 1 --signTemplate "powershell -NoProfile -ExecutionPolicy Bypass -File ${{ github.workspace }}/scripts/vpk-sign.ps1 ${{ github.workspace }}/launcher/x64/rustyfiles-launcher.exe {{file}}"
       # ARM64 is a Velopack channel of its own, win-arm64, as upstream does it: each architecture only ever takes its own build.
       - name: Previous release (ARM64, for delta updates)
         continue-on-error: true
@@ -161,7 +163,7 @@ jobs:
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.IO.Compression.FileSystem
-          foreach ($pair in @(@('Releases/rustyfiles-lite-win-Portable.zip', 'launcher/x64/rustyfiles-launcher.exe'), @('Releases-arm64/rustyfiles-lite-win-arm64-Portable.zip', 'launcher/arm64/rustyfiles-launcher.exe'))) {
+          foreach ($pair in @(@('Releases/rustyfiles-lite-win-x64-Portable.zip', 'launcher/x64/rustyfiles-launcher.exe'), @('Releases-arm64/rustyfiles-lite-win-arm64-Portable.zip', 'launcher/arm64/rustyfiles-launcher.exe'))) {
             $z = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $pair[0]))
             $names = $z.Entries | ForEach-Object { $_.Name }
             foreach ($bad in 'rustyfiles.exe', 'rustyfiles_dialog.dll', 'rustyfiles-shellguard.exe', 'rustyfiles-elevated.exe') {
@@ -186,7 +188,7 @@ jobs:
         # Uploaded as a DRAFT, then given its notes and made public in ONE call (as upstream publishes a beta): there is no moment
         # at which an installed copy could take it without the notes' "important update" mark, or take a test build as a release.
         run: |
-          vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '' }} --releaseName "rustyfiles lite ${{ steps.v.outputs.version }}" --tag ${{ github.ref_name }}
+          vpk upload github -c win-x64 --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '' }} --releaseName "rustyfiles lite ${{ steps.v.outputs.version }}" --tag ${{ github.ref_name }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           gh release edit ${{ github.ref_name }} --repo ${{ github.repository }} --notes-file notes.md --draft=false ${{ steps.v.outputs.pre == 'true' && '--prerelease' || '--prerelease=false --latest' }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

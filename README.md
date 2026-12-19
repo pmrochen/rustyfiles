@@ -58,7 +58,7 @@ New features of rustyfiles are sorted into kept or left out by the same sentence
 ## Install
 
 Download the installer from [Releases](https://github.com/pmrochen/rustyfiles/releases/latest):
-`rustyfiles-lite-win-Setup.exe` for most PCs, `rustyfiles-lite-win-arm64-Setup.exe` for Windows on
+`rustyfiles-lite-win-x64-Setup.exe` for most PCs, `rustyfiles-lite-win-arm64-Setup.exe` for Windows on
 ARM. A portable zip is there too. Windows 11 is required.
 
 The installer is **not code-signed**. If Windows says "Windows protected your PC", click
