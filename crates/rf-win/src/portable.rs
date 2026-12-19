@@ -119,7 +119,8 @@ pub fn data_dir() -> Option<PathBuf> {
 pub fn launcher() -> Option<PathBuf> {
     data_dir()?;
     let exe = std::env::current_exe().ok()?;
-    let stub = exe.parent()?.parent()?.join(exe.file_name()?);
+    // (lite: the launcher is named after the pack title, "rustyfiles lite.exe", not after the program: rf_core::lite::LAUNCHER)
+    let stub = exe.parent()?.parent()?.join(if cfg!(test) { exe.file_name()? } else { std::ffi::OsStr::new(rf_core::lite::LAUNCHER) });
     stub.is_file().then_some(stub)
 }
 

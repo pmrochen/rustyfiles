@@ -11,6 +11,10 @@ pub const NAME: &str = "rustyfiles lite";
 /// The program's file (Cargo's `[[bin]]` of rf-app, Velopack's `-e`).
 pub const EXE: &str = "rustyfiles-lite.exe";
 
+/// The launcher at the root of the install folder and of the portable zip (lite's rustyfiles-launcher in place of Velopack's stub).
+/// Velopack names it after the pack title, which is also the name of the shortcuts, the taskbar's and Task Manager's entry, and
+/// Apps; so it is the name people see, with its space ("rustyfiles lite", Paweł 2026-12-19).
+pub const LAUNCHER: &str = "rustyfiles lite.exe";
 /// Velopack's pack id: the install folder `%LOCALAPPDATA%\rustyfiles-lite`, and the start of [`APP_ID`].
 pub const PACK_ID: &str = "rustyfiles-lite";
 
@@ -138,6 +142,7 @@ mod tests {
         assert_eq!(APP_ID, format!("velopack.{PACK_ID}"));
         assert!(PORTABLE_APP_ID.starts_with(APP_ID));
         assert_eq!(EXE, format!("{INSTANCE}.exe"));
+        assert_eq!(LAUNCHER, format!("{NAME}.exe"));
         assert!(DIALOG_DLL.ends_with(".dll") && !DIALOG_DLL.contains('-'), "a cdylib's name has no hyphen");
         assert!(is_exe("RUSTYFILES-LITE.EXE") && !is_exe("rustyfiles.exe"));
     }

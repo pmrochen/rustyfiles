@@ -727,12 +727,12 @@ gate crates/rf-dialog/src/ipc.rs 1
 gate crates/rf-linux/src/platform.rs 5
 gate crates/rf-linux/src/stubs.rs 5
 gate crates/rf-win/src/app_icon.rs 2
-gate crates/rf-win/src/default_fm.rs 9
+gate crates/rf-win/src/default_fm.rs 7
 gate crates/rf-win/src/dialog_reg.rs 1
 gate crates/rf-win/src/dialogs.rs 2
 gate crates/rf-win/src/holders.rs 1
 gate crates/rf-win/src/neighbours.rs 1
-gate crates/rf-win/src/portable.rs 1
+gate crates/rf-win/src/portable.rs 3
 gate crates/rf-win/src/single_instance.rs 2
 gate crates/rf-win/src/statepipe.rs 1
 gate crates/rf-win/src/tray.rs 1
