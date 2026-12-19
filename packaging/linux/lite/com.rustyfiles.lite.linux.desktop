@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=rustyfiles lite
+GenericName=File Manager
+Comment=A file manager and nothing else, made from rustyfiles
+Exec=/usr/bin/rustyfiles-lite %U
+Icon=rustyfiles-lite
+Terminal=false
+Categories=System;FileTools;FileManager;Utility;
+MimeType=inode/directory;
+Keywords=file;manager;explorer;files;
+StartupNotify=true
+StartupWMClass=com.rustyfiles.lite.linux

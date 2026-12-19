@@ -285,6 +285,7 @@ setting dock_bar_app_theme seen
 setting dock_battery_level seen
 setting dock_calendar_url seen
 setting dock_cc_hidden seen
+setting dock_clock_hide_date hide
 setting dock_clock_seconds seen
 setting dock_compact_when_thin seen
 setting dock_corner_radius seen
@@ -318,6 +319,7 @@ setting dock_own_notifications seen
 setting dock_own_start seen
 setting dock_performance seen
 setting dock_pins_left seen
+setting dock_pins_main_only hide
 setting dock_position seen
 setting dock_power_skip_confirmation seen
 setting dock_preview_middle_close seen
@@ -327,6 +329,7 @@ setting dock_reserve seen
 setting dock_reveal_delay seen
 setting dock_running_divider seen
 setting dock_scroll_volume seen
+setting dock_scroll_volume_overall hide
 setting dock_search seen
 setting dock_search_hypersearch seen
 setting dock_show_desktop seen
@@ -340,19 +343,23 @@ setting dock_start_grow seen
 setting dock_start_icon seen
 setting dock_start_main_only seen
 setting dock_start_recommended seen
+setting dock_start_size hide
 setting dock_status_hidden seen
 setting dock_status_order seen
 setting dock_switcher_glass seen
 setting dock_switcher_hover_selects seen
+setting dock_text_color hide
 setting dock_thin_when_maximized seen
 setting dock_tray_all_icons seen
 setting dock_tray_compact seen
 setting dock_tray_two_rows seen
 setting dock_volume_mixer seen
 setting dock_volume_preview_sound seen
+setting dock_volume_right_click_menu hide
 setting dock_weather_city seen
 setting dock_weather_location seen
 setting dock_win_search seen
+setting dock_window_title_size hide
 setting dock_window_titles seen
 setting donate_never seen
 setting donate_next_ms seen
@@ -365,6 +372,7 @@ setting dual_pane_close seen
 setting dual_pane_new_tabs seen
 setting dual_pane_paths seen
 setting dual_pane_split seen
+setting dual_pane_tab_card keep
 setting dual_pane_tab_titles seen
 setting dual_pane_vertical seen
 setting duplicates_min_mb seen
@@ -407,11 +415,13 @@ setting hg_surface seen
 setting hg_tint seen
 setting hidden_drives seen
 setting hidden_places seen
+setting hide_shortcut_arrows keep
 setting hide_shortcut_extensions seen
 setting hide_tray_icon seen
 setting home_drives_list seen
 setting home_hidden seen
 setting home_split_drives seen
+setting hypertask_key hide
 setting icon_theme seen
 setting icon_theme_pack seen
 setting ide_button seen
@@ -449,6 +459,8 @@ setting open_rules seen
 setting own_thumbnails seen
 setting pages_in_new_tab seen
 setting palette_folder_history seen
+setting pane_nav_buttons keep
+setting parent_row keep
 setting parts_unnamed_in_old_file seen
 setting paste_image_format seen
 setting picker_preview_open seen
@@ -487,6 +499,8 @@ setting recycle_pin_position seen
 setting rename_several_in_place seen
 setting renderer seen
 setting restore_session seen
+setting reuse_existing_tab keep
+setting reuse_window_on_launch keep
 setting reveal_single_pane seen
 setting row_selection_box seen
 setting run_in_background seen
@@ -507,6 +521,7 @@ setting session_panes seen
 setting session_tab_marks seen
 setting session_tabs seen
 setting sessions_in_this_window seen
+setting shell_clip_panel hide
 setting shell_desktop_cover seen
 setting shell_hide_taskbar seen
 setting shell_own_switcher seen
@@ -567,10 +582,13 @@ setting status_clear_hours seen
 setting statusbar_media_duration seen
 setting sync_layout seen
 setting tab_close_buttons seen
+setting tab_focus_cycle keep
 setting tab_shows_path seen
 setting tab_terminal_button seen
 setting tabs_fit_names seen
 setting tabs_reach_top seen
+setting tc_confirm_ops keep
+setting tc_keys keep
 setting terminal_arguments seen
 setting terminal_path seen
 setting terminal_profile seen
@@ -578,6 +596,7 @@ setting text_editor_path seen
 setting text_percent seen
 setting theme seen
 setting theme_folder seen
+setting this_pc_opens_home keep
 setting thumb_app_badge seen
 setting thumb_cache_mb seen
 setting thumb_disk_cache seen
@@ -631,9 +650,11 @@ crate rf-linux seen
 crate rf-nearby seen
 crate rf-player seen
 crate rf-shellguard seen
+crate rf-startup keep
 crate rf-win seen
 crate rustdecoder seen
 
+platform linux keep
 platform windows keep
 
 reach crates/rf-app/src/addons.rs:net seen
@@ -646,12 +667,14 @@ reach crates/rf-app/src/shell/keylayer.rs:hotkey seen
 reach crates/rf-app/src/shell/trayhost.rs:hook seen
 reach crates/rf-app/src/shell/trayhost.rs:hotkey seen
 reach crates/rf-elevate/src/win.rs:task seen
+reach crates/rf-launcher/src/open.rs:task hide
 reach crates/rf-player/src/stream.rs:net seen
 reach crates/rf-shellguard/src/win/hotkey.rs:hook seen
 reach crates/rf-shellguard/src/win/hotkey.rs:hotkey seen
 reach crates/rf-shellguard/tests/dryrun_proof.rs:hook seen
 reach crates/rf-shellguard/tests/dryrun_proof.rs:hotkey seen
 reach crates/rf-shellguard/tests/tb_static.rs:hotkey seen
+reach crates/rf-startup/src/command.rs:task keep
 reach crates/rf-win/examples/tray_spy.rs:tray seen
 reach crates/rf-win/src/desktop/cover.rs:hook seen
 reach crates/rf-win/src/desktop/cover.rs:hotkey seen
@@ -660,7 +683,6 @@ reach crates/rf-win/src/hotkey.rs:hotkey seen
 reach crates/rf-win/src/look/hook.rs:hook seen
 reach crates/rf-win/src/shell.rs:hook seen
 reach crates/rf-win/src/snip/escape.rs:hook seen
-reach crates/rf-win/src/startup/command.rs:task seen
 reach crates/rf-win/src/switcher/hook.rs:hook seen
 reach crates/rf-win/src/switcher/mod.rs:hotkey seen
 reach crates/rf-win/src/taskbar_autohide.rs:task seen
@@ -685,6 +707,7 @@ gate crates/rf-app/src/dock/control.rs 6
 gate crates/rf-app/src/folder_view.rs 2
 gate crates/rf-app/src/installer.rs 10
 gate crates/rf-app/src/lib.rs 39
+gate crates/rf-app/src/linux_stubs.rs 2
 gate crates/rf-app/src/look/app.rs 1
 gate crates/rf-app/src/look/ipc.rs 1
 gate crates/rf-app/src/look/system.rs 1
@@ -701,6 +724,8 @@ gate crates/rf-app/src/update_splash.rs 2
 gate crates/rf-app/src/usb_hotkey.rs 2
 gate crates/rf-app/src/workspace.rs 4
 gate crates/rf-dialog/src/ipc.rs 1
+gate crates/rf-linux/src/platform.rs 5
+gate crates/rf-linux/src/stubs.rs 5
 gate crates/rf-win/src/app_icon.rs 2
 gate crates/rf-win/src/default_fm.rs 9
 gate crates/rf-win/src/dialog_reg.rs 1
@@ -728,13 +753,14 @@ name crates/rf-app/src/dock/host.rs 1
 name crates/rf-app/src/dock/mod.rs 1
 name crates/rf-app/src/hyperdownload.rs 3
 name crates/rf-app/src/i18n.rs 5
-name crates/rf-app/src/i18n_en.rs 4
+name crates/rf-app/src/i18n_en.rs 6
 name crates/rf-app/src/installer.rs 1
 name crates/rf-app/src/lib.rs 5
 name crates/rf-app/src/quick_jump.rs 1
 name crates/rf-app/src/quick_search.rs 1
 name crates/rf-app/src/search_pipe.rs 2
-name crates/rf-app/src/settings_view.rs 2
+name crates/rf-app/src/settings.rs 1
+name crates/rf-app/src/settings_view.rs 3
 name crates/rf-app/src/shell/desktop/open.rs 3
 name crates/rf-app/src/shell/keylayer.rs 1
 name crates/rf-app/src/shell/lost_guard.rs 1
@@ -752,12 +778,13 @@ name crates/rf-core/src/organize/safety.rs 1
 name crates/rf-dialog/build.rs 2
 name crates/rf-dialog/examples/print_pdf.rs 1
 name crates/rf-dialog/examples/probe.rs 1
-name crates/rf-dialog/src/ipc.rs 5
+name crates/rf-dialog/src/ipc.rs 10
 name crates/rf-dialog/src/lib.rs 1
 name crates/rf-elevate/build.rs 1
 name crates/rf-elevate/src/lib.rs 1
 name crates/rf-launcher/build.rs 1
 name crates/rf-launcher/src/main.rs 3
+name crates/rf-launcher/src/open.rs 8
 name crates/rf-shellguard/build.rs 1
 name crates/rf-shellguard/src/paths.rs 4
 name crates/rf-shellguard/src/runner_tests.rs 3
@@ -768,7 +795,7 @@ name crates/rf-win/examples/window_leak.rs 2
 name crates/rf-win/src/app_icon.rs 2
 name crates/rf-win/src/convert_video.rs 1
 name crates/rf-win/src/cursor_blur.rs 2
-name crates/rf-win/src/default_fm.rs 20
+name crates/rf-win/src/default_fm.rs 25
 name crates/rf-win/src/dialog_reg.rs 1
 name crates/rf-win/src/dock/identity.rs 3
 name crates/rf-win/src/dock/ownpins.rs 2

@@ -6,7 +6,7 @@
 The tree's "surface" is read from the source with plain text matching, no build needed, so it runs anywhere (Linux, the sync job):
 
   sub      a Settings sub-page (`enum Sub` in settings_nav.rs)                         sorted: keep / hide
-  arg      a command-line argument ("--name" text in rf-app and rf-win)               sorted: keep / hide
+  arg      a command-line argument ("--name" text in rf-app, rf-win and rf-startup)    sorted: keep / hide
   setting  a field of the shared `Settings` struct                                    sorted: keep / hide
   crate    a member of the Cargo workspace                                            sorted: keep / hide
   platform a system upstream's release.yml builds for (windows, macos, linux)          sorted: keep / hide
@@ -47,6 +47,8 @@ OWN = [
     "crates/rf-app/src/lite_texts.rs",
     "crates/rf-core/src/lite.rs",
     "crates/rf-win/src/lite.rs",
+    "crates/rf-linux/src/lite.rs",
+    "packaging/linux/lite/build.sh",
     ".github/workflows/lite-release.yml",
     "docs/lite/inventory.md",
     "LITE.md",
@@ -130,7 +132,7 @@ def surface():
     for name in platforms("release.yml"):
         items[("platform", name)] = None
     own = set(OWN)
-    for p in rust_files("crates/rf-app/src", "crates/rf-win/src"):
+    for p in rust_files("crates/rf-app/src", "crates/rf-win/src", "crates/rf-startup/src"):
         if rel(p) in own:
             continue
         for a in ARG.findall(read(p)):

@@ -128,7 +128,9 @@ jobs:
           $head = "rustyfiles lite ${{ steps.v.outputs.version }} is built from [rustyfiles $($up.TrimStart('v'))](https://github.com/gelenmedya/rustyfiles/releases/tag/$up). " +
             "Below are rustyfiles' notes for it; what they say about features that lite leaves out does not apply.`n`n" +
             "Download ``rustyfiles-lite-win-x64-Setup.exe``, or ``rustyfiles-lite-win-arm64-Setup.exe`` for Windows on ARM. " +
-            "The installer is not code-signed: if Windows says ""Windows protected your PC"", click **More info**, then **Run anyway**."
+            "The installer is not code-signed: if Windows says ""Windows protected your PC"", click **More info**, then **Run anyway**.`n`n" +
+            "On Linux: ``rustyfiles-lite-linux-x86_64`` or ``-aarch64``, as ``.deb`` (Debian, Ubuntu), ``.rpm`` (Fedora, openSUSE) or ``.AppImage`` (any other). " +
+            "They install beside rustyfiles and share its settings; they do not update themselves."
           Set-Content -Path notes.md -Encoding utf8 -Value "$head`n`n---`n`n$body`n"
           Get-Content notes.md | Select-Object -First 12
       - name: Launcher out of the program files
@@ -197,6 +199,79 @@ jobs:
       - name: Publish (ARM64)
         # Added to the release the x64 upload made, once it is public
         run: vpk upload github -c win-arm64 -o Releases-arm64 --merge --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '--publish' }} --releaseName "rustyfiles lite ${{ steps.v.outputs.version }}" --tag ${{ github.ref_name }}
+
+  # Linux packages (docs/lite/inventory.md, section 9): a Debian package, an RPM and an AppImage, for x86_64 and aarch64, built by
+  # lite's own packaging/linux/lite/build.sh (upstream's packaging/linux/ stays as it is). Built inside Ubuntu 20.04 as upstream
+  # does, so they need glibc 2.30 and run on Ubuntu 20.04, Debian 11, RHEL 9 and anything newer. aarch64 is built on GitHub's ARM
+  # runner, natively, in the same image. They do not update themselves: a new version is installed over the old one.
+  linux:
+    name: linux (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:20.04
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Tools and headers
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential pkg-config git curl ca-certificates file rpm \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfreetype-dev libfontconfig1-dev
+      - uses: actions/checkout@v4
+      - name: Rust
+        # the "stable" branch, pinned to its commit, as upstream's release.yml has it
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+      - name: Packages
+        run: |
+          ./packaging/linux/lite/build.sh deb rpm appimage
+          mkdir dist
+          cp target/linux-lite/rustyfiles-lite-linux-${{ matrix.arch }}.* dist/
+          cd dist && sha256sum * > rustyfiles-lite-linux-${{ matrix.arch }}-SHA256SUMS && cat rustyfiles-lite-linux-${{ matrix.arch }}-SHA256SUMS
+      - name: Check what was packed
+        # lite's names only: nothing that would clash with the full rustyfiles' package installed beside it
+        run: |
+          dpkg-deb -c dist/*.deb | tee deb.txt
+          grep -q 'usr/bin/rustyfiles-lite -> ../lib/rustyfiles-lite/rustyfiles-lite' deb.txt
+          grep -q 'usr/lib/rustyfiles-lite/directlook$' deb.txt
+          grep -q 'usr/share/applications/com.rustyfiles.lite.linux.desktop$' deb.txt
+          if grep -E '\./usr/bin/(rustyfiles|directlook)$|applications/(rustyfiles|com\.rustyfiles\.linux)\.desktop$' deb.txt; then exit 1; fi
+          rpm -qlp dist/*.rpm | grep -qx /usr/bin/rustyfiles-lite
+          file dist/*.AppImage | grep -q ELF
+      - name: Upload
+        # v7.0.2, pinned to its commit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 1
+
+  linux-upload:
+    # Added to the release the Windows upload made, once it is public: the release keeps its pre-release mark and stays the latest
+    # or not as it was. --clobber lets a rerun of this job replace the files.
+    needs: [release, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Packages
+        # v8.0.2, pinned to its commit
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: linux-*
+          merge-multiple: true
+          path: dist
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload ${{ github.ref_name }} dist/* --clobber --repo ${{ github.repository }}
 
   virustotal:
     # The installers go to VirusTotal and their results near the top of the release notes: see lite-virustotal.yml (lite's own

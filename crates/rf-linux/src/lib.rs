@@ -7,11 +7,24 @@
 #![cfg(target_os = "linux")]
 
 mod ops;
+// (lite: lite's own module)
+pub mod lite;
 pub mod collate;
+pub mod convert_documents;
 mod devices;
 mod inotify;
 pub mod lockers;
+pub mod gvfs;
+// SFTP (issue 1379) and the translator of the shared crates' texts (issue 1225): the Windows build's own code, which is plain
+// Rust. The stubs that stood here left SFTP out and showed those texts in Turkish.
+#[path = "../../rf-win/src/sftp.rs"]
+pub mod sftp;
+#[path = "../../rf-win/src/tr.rs"]
+pub mod tr;
+pub mod openwith;
 pub mod platform;
+pub mod recent;
+pub mod search;
 mod stubs;
 mod thumbnails;
 
@@ -105,10 +118,13 @@ mod tests {
 
     #[test]
     fn default_fm_off_removes_only_our_name() {
-        let ours = "[Default Applications]\ninode/directory=com.rustyfiles.linux.desktop\ntext/plain=nvim.desktop\n";
+        // (lite: lite's desktop entry; the full app's stays)
+        let ours = "[Default Applications]\ninode/directory=com.rustyfiles.lite.linux.desktop\ntext/plain=nvim.desktop\n";
         assert_eq!(default_fm::without_us(ours), "[Default Applications]\ntext/plain=nvim.desktop\n");
-        let shared = "[Default Applications]\ninode/directory=com.rustyfiles.linux.desktop;thunar.desktop;\n";
+        let shared = "[Default Applications]\ninode/directory=com.rustyfiles.lite.linux.desktop;thunar.desktop;\n";
         assert_eq!(default_fm::without_us(shared), "[Default Applications]\ninode/directory=thunar.desktop;\n");
+        let full = "[Default Applications]\ninode/directory=com.rustyfiles.linux.desktop\n";
+        assert_eq!(default_fm::without_us(full), full);
         let other = "[Default Applications]\ninode/directory=thunar.desktop\n";
         assert_eq!(default_fm::without_us(other), other);
         let entry = default_fm::entry_text("/usr/bin/rustyfiles");
