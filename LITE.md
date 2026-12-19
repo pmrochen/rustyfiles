@@ -1,0 +1,77 @@
+# Keeping rustyfiles lite in step with rustyfiles
+
+This is how the `lite` branch follows upstream ([gelenmedya/rustyfiles](https://github.com/gelenmedya/rustyfiles)), for whoever
+does a sync: a person, or the sync job. What lite is and what it leaves out is in [docs/lite/inventory.md](docs/lite/inventory.md);
+that document decides, this one says how.
+
+## Branches and versions
+
+- `main` mirrors upstream's `main` and carries nothing of lite's.
+- `lite` is upstream's latest **stable** release plus lite's commits. It started at upstream's `v1.3.0`.
+- Lite follows upstream's stable releases only (tags `vX.Y.Z`, no pre-releases), and its version is upstream's: upstream `v1.4.0`
+  becomes `lite-v1.4.0`. There are no lite-only releases (inventory, section 7).
+
+## Where lite differs from upstream
+
+Lite keeps its changes few and in its own files, so a merge seldom conflicts:
+
+| Lite's own (upstream never touches these) | What it holds |
+|---|---|
+| `crates/rf-app/src/lite.rs` | Every "is this in lite" answer: the hidden features, Settings pages and rows, refused arguments, shared roles |
+| `crates/rf-app/src/lite_texts.rs` | Lite's own interface texts, in every language |
+| `crates/rf-core/src/lite.rs`, `crates/rf-win/src/lite.rs` | Lite's names (program, DLL, instance names) and who holds a role |
+| `crates/rf-app/assets/lite/`, `tools/lite/` | Icon, wordmark, splash, and the tool that makes them |
+| `.github/workflows/lite-release.yml` | Lite's release, on a `lite-v*` tag |
+| `docs/lite/`, `scripts/lite/`, `LITE.md` | The inventory, the checks, this file |
+
+Everywhere else lite changes lines in upstream's files: the gates and the names. Such a line calls into a `lite::` module
+(`lite::has`, `rf_core::lite::EXE` …), or carries a comment beginning `(lite: ...)` that says why, or both, so a search for
+`lite` finds it and it can be kept in a conflict. `git diff vX.Y.Z lite` (the last upstream release lite merged) shows them all. Two upstream files are lite's own copy:
+
+- `README.md`: lite's README. In a conflict keep lite's (`git checkout --ours README.md`); the translated READMEs stay as upstream has them.
+- `.github/workflows/ci.yml`: upstream's, except the two ARM64 artifact names (`rustyfiles-lite.exe`, `rustyfiles_lite_dialog.dll`).
+  Take upstream's file and put those two names back.
+
+Upstream's `release.yml` and `sign-test.yml` stay untouched and never run here.
+
+## A sync, step by step
+
+1. **A new stable release upstream.** Fetch its tag: `git fetch https://github.com/gelenmedya/rustyfiles tag vX.Y.Z`. Also
+   bring `main` up to upstream's `main`.
+2. **A branch for it.** From `lite`: `git switch -c sync/vX.Y.Z lite`, then `git merge --no-ff vX.Y.Z`.
+3. **Conflicts.** Resolve each one keeping both sides: upstream's change, and lite's `(lite: ...)` lines on top of it. Never
+   resolve a whole file with `--theirs` (that is how a gate gets lost), except the translations (`crates/rf-app/locales/*.json`,
+   `i18n_en.rs`), which lite does not edit. `README.md` and `ci.yml`: as above.
+4. **lite-check.** `python scripts/lite/check.py`. It compares the merged tree with `scripts/lite/surface.txt`, the record of
+   upstream's surface at the last sync, and lists what needs a look (the script's header explains every kind):
+   - **new `sub`, `arg`, `setting`, `crate`, `reach`:** something upstream added. Sort it by the rules of the inventory's
+     section 5. To hide it, add it to `lite.rs` (a `Feature`, `feature_of`, `refuses_arg`, `HIDDEN_ROWS`, or a new gate at its
+     entry point), with a test where the rule can break. A feature the rules cannot place is hidden and listed under
+     "needs a decision".
+   - **`gate` went down or is gone:** a switch of lite's was lost in the merge. Find it in the diff against `lite` and put it back.
+   - **`name` went up:** upstream added a place that names its own program, DLL, app ID or repository. If lite must use its own
+     name there (most places that start, find or register the program), use `rf_core::lite`'s constant.
+   - **lite's own file is missing**, or a `sub` marked `hide` that `lite.rs` does not hide: fix the tree, not the record.
+
+   Then `python scripts/lite/check.py --update`, set each `new` item to `keep` or `hide`, and run the check again until it says
+   "nothing new". Commit `surface.txt` with the sync.
+5. **Compile for Windows.** `scripts/lite/wincheck.sh` catches compile errors from Linux; Windows CI on the pull request is the
+   real test. Test builds see the full app on purpose (`lite::has` is true under `cfg(test)`), so upstream's tests pass unchanged;
+   a test of upstream's that fails is not fixed, skipped or loosened on lite.
+6. **Pull request into `lite`.** Title: `Lite follows rustyfiles X.Y.Z`. The body lists:
+   - what upstream's release brings (a link to its release notes),
+   - every new feature lite **hides**, with the rule that hid it, so you can say "keep this one",
+   - anything under **needs a decision**,
+   - the conflicts and how each was resolved,
+   - lite-check's output before and after.
+7. **Merge** with a merge commit (no squash, so upstream's history stays as it is), once CI passes. A sync whose lite-check found
+   nothing new and whose CI passes may be merged by the sync job itself; anything hidden or needing a decision waits for a person.
+8. **Release.** Tag the merge on `lite`: `git tag -a lite-vX.Y.Z -m "rustyfiles lite X.Y.Z"` and push the tag.
+   `lite-release.yml` builds x64 and ARM64, packs `rustyfiles-lite` and publishes the release that installed copies update from,
+   with upstream's release notes under one line about lite. A tag with a hyphen (`lite-vX.Y.Z-test.1`) is published as a
+   pre-release, for trying the workflow.
+
+## Lite's own fixes
+
+A fix that is about lite (a gate, a name, a role) goes on `lite` by itself and ships with the next upstream release. A fix that
+is not about lite is sent upstream, and lite gets it with the release that contains it.

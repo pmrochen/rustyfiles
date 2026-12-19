@@ -180,8 +180,8 @@ with the rule of section 2.
    not "repair" the Winlogon shell, the Dock's taskbar state, and so on).
 5. **One switch, one place.** All the "is this in lite" answers come from one module
    (`rf-app/src/lite.rs`: `pub fn has(feature) -> bool` or `cfg!` constants), so a sync can see at a
-   glance what lite hides, and `scripts/lite-check` can test that nothing outside it mentions a
-   hidden feature's entry point.
+   glance what lite hides. `scripts/lite/check.py` (lite-check) lists what a sync added to upstream's surface (Settings
+   pages and fields, arguments, crates, hooks and network clients) and any gate the merge lost; LITE.md says how a sync uses it.
 
 ## 5. Rules for upstream features that do not exist yet
 
