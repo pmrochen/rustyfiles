@@ -118,7 +118,7 @@ DirectLook while that one runs, and answers again once it is gone.
 | **Add-ons store** (HyperTask, inalterm, community) | `addons.rs`, `addons_page.rs` | 2,600 | 8 | Downloads and runs programs | **Hide** |
 | Themes market | `themes_market.rs` (shown inside the add-ons page) | 230 | 1 | Downloads themes from upstream's `themes.json` | **Hide** (local themes and choosing one stay) |
 | **Speed test** | `bench.rs`, `bench_view.rs`, crate part of `rf-win/src/bench.rs` | 2,400 | 3 | Runs other file managers; can post a result to rustyfiles.com | **Hide** |
-| "Buy me a coffee" strip | `donate.rs` | | 15 | Messages quote the speed test | **Hide** (and credit upstream in About instead) |
+| "Buy me a coffee" strip | `donate.rs` | | 15 | Messages quote the speed test | **Hide** (and credit upstream in About instead). About's "Buy a coffee for the developer" row **stays**, as part of that credit (decided 2026-12-19) |
 | Seer as the Space previewer | `seer.rs` | small | | Hands files to a program the user installed | **Keep** (off by default; part of the DirectLook settings) |
 | Settings transfer (export/import) | `settings_transfer.rs` | | | local file, may fetch | **Keep** |
 

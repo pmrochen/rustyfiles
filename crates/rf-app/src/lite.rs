@@ -39,7 +39,9 @@ pub enum Feature {
     Addons,
     /// The speed test.
     SpeedTest,
-    /// "Buy me a coffee" and "star on GitHub" prompts (About credits rustyfiles instead).
+    /// "Buy me a coffee" and "star on GitHub" prompts (About credits rustyfiles instead). This is the prompts that come up on
+    /// their own (the strip, the notices); About's "Buy a coffee for the developer" row stays in lite, as part of the credit to
+    /// rustyfiles' developer (decided 2026-12-19). Do not hide that row, and do not tie it to this feature.
     Donate,
     /// The quick search window over other programs and its global shortcut (searching inside the window stays).
     HyperSearch,
@@ -79,6 +81,19 @@ fn feature_of(sub: Sub) -> Option<Feature> {
 /// Whether Settings lists the sub-page `sub`.
 pub fn shows_sub(sub: Sub) -> bool {
     feature_of(sub).is_none_or(has)
+}
+
+/// Whether the toolbar has the button `key` (`toolbar_layout`'s names): not Ferry's when Ferry is hidden, even if the full app
+/// switched it on in the shared settings. Settings does not list it either.
+pub fn shows_toolbar_button(key: &str) -> bool {
+    shows_toolbar_button_with(key, has)
+}
+
+fn shows_toolbar_button_with(key: &str, has: impl Fn(Feature) -> bool) -> bool {
+    match key {
+        "ferry" => has(Feature::Ferry),
+        _ => true,
+    }
 }
 
 /// `place`, or where Settings opens instead when it is a hidden sub-page (an old `--settings=dock`, a button of a hidden feature):
@@ -186,6 +201,15 @@ mod tests {
         assert_eq!(hidden.len(), 13, "{hidden:?}");
         for keep in [Sub::Integration, Sub::LookWindow, Sub::FilesArchives, Sub::FileSearch, Sub::About, Sub::GeneralStartup] {
             assert!(feature_of(keep).is_none(), "{keep:?}");
+        }
+    }
+
+    #[test]
+    fn the_toolbar_has_no_ferry_button_while_ferry_is_hidden() {
+        assert!(!shows_toolbar_button_with("ferry", |_| false));
+        assert!(shows_toolbar_button_with("ferry", |f| f == Feature::Ferry));
+        for key in ["new", "copy", "share", "terminal", "settings"] {
+            assert!(shows_toolbar_button_with(key, |_| false), "{key}");
         }
     }
 

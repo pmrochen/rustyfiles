@@ -2458,7 +2458,10 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         sw("cursor-shake", p, s.cursor_shake, |s, v| s.cursor_shake = v),
     ));
     part_at(v.len(), Sub::Shortcuts);
-    v.extend(crate::snip::settings_cards(p, s));
+    // (lite: not the screen snip's settings, which it leaves out)
+    if crate::lite::has(crate::lite::Feature::Snip) {
+        v.extend(crate::snip::settings_cards(p, s));
+    }
     // the season's decorations (seasonal.rs): the switch is always here; what it says follows the season an update turned on
     part_at(v.len(), Sub::GeneralSeasonal);
     v.push(card(
@@ -4023,7 +4026,9 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
                 sub(
                     &pp,
                     t!("Geri Dönüşüm Kutusu'nun yeri"),
-                    Some(t!("En altta Ayarlar'ın üstünde, listede Etiketler'in altında (HyperDownload ile birlikte) ya da sabitlenmiş klasörlerin arasında")),
+                    // (lite: the text names HyperDownload, which it leaves out; the three choices say enough without it)
+                    crate::lite::has(crate::lite::Feature::HyperDownload)
+                        .then(|| t!("En altta Ayarlar'ın üstünde, listede Etiketler'in altında (HyperDownload ile birlikte) ya da sabitlenmiş klasörlerin arasında")),
                     dropdown(
                         "sb-recycle-place",
                         &pp,
@@ -4100,7 +4105,8 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
                 ("preview", "tb-preview", "Önizleme paneli", false),
                 ("settings", "tb-settings", "Ayarlar", true),
             ];
-            let button_of = |key: &str| BUTTONS.iter().find(|b| b.0 == key).copied();
+            // (lite: not the button of a feature it leaves out)
+            let button_of = |key: &str| BUTTONS.iter().find(|b| b.0 == key && crate::lite::shows_toolbar_button(key)).copied();
             let shown_switch = |key: &'static str, id: &'static str, optional: bool| {
                 let shown = if optional { bar_extra.iter().any(|k| k == key) } else { !bar_hidden.iter().any(|k| k == key) };
                 switch(id, &pp, shown, move |_, cx| {

@@ -148,7 +148,8 @@ fn commands() -> Vec<Cmd> {
 /// (label, shortcut) for every command that has one (shown in Settings).
 /// Every command for the shortcut editor: (label, default keys, action short name).
 pub fn shortcut_entries() -> Vec<(&'static str, &'static str, String)> {
-    commands()
+    // (lite: without the commands of features it leaves out, as the palette; `true`: the terminal ones are always listed here)
+    offered(commands(), true)
         .into_iter()
         .map(|c| {
             let name = (c.action)().name().rsplit("::").next().unwrap_or_default().to_string();
