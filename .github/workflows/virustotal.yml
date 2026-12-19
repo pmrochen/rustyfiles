@@ -93,7 +93,7 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import os
           items = dict(i.split("=", 1) for i in os.environ["ANALYSIS"].split(","))
-          pick = next((u for p, u in sorted(items.items()) if p.endswith(("win-Setup.exe", "win-x64-Setup.exe"))), next(iter(items.values())))
+          pick = next((u for p, u in sorted(items.items()) if p.endswith("win-Setup.exe")), next(iter(items.values())))
           print(f"url={pick}")
           PY
       - name: Add the links to the release notes

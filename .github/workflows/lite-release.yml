@@ -197,10 +197,10 @@ jobs:
         run: vpk upload github -c win-arm64 -o Releases-arm64 --merge --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '--publish' }} --releaseName "rustyfiles lite ${{ steps.v.outputs.version }}" --tag ${{ github.ref_name }}
 
   virustotal:
-    # The installers go to VirusTotal and the report links into the release notes: see virustotal.yml. Without a VT_API_KEY
-    # secret in this repository nothing happens.
+    # The installers go to VirusTotal and their results near the top of the release notes: see lite-virustotal.yml (lite's own
+    # copy, so upstream's virustotal.yml stays as it is). Without a VT_API_KEY secret in this repository nothing happens.
     needs: release
-    uses: ./.github/workflows/virustotal.yml
+    uses: ./.github/workflows/lite-virustotal.yml
     with:
       tag: ${{ github.ref_name }}
     secrets: inherit

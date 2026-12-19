@@ -1,0 +1,132 @@
+name: Lite VirusTotal
+
+# lite's own copy of virustotal.yml (which stays as upstream has it, so a sync never conflicts there). A release's installers and
+# portable zips go to VirusTotal; once VirusTotal has finished with them, the result of each (how many engines flagged it, out of
+# how many) and the link to its report go near the top of the release notes, right under lite's own lines, between
+# `<!-- virustotal -->` and `<!-- /virustotal -->` (replaced on a second run). Upstream's copy only adds links to the analyses, at
+# the very end of the notes, under all of rustyfiles' notes: they were there, and could not be seen (2026-12-19).
+# lite-release.yml calls this after publishing; it can also be run by hand for an older tag. It needs the VT_API_KEY secret (a
+# VirusTotal account's API key; the free one allows 4 requests a minute); without it nothing happens.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. lite-v1.3.0"
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    # The scan also shows on the repository's front page, under "Deployments": the report of the x64 installer scanned last.
+    environment:
+      name: VirusTotal
+      url: ${{ steps.vt.outputs.url }}
+    env:
+      VT_API_KEY: ${{ secrets.VT_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Download the installers
+        if: ${{ env.VT_API_KEY != '' }}
+        run: gh release download "$TAG" --repo "${{ github.repository }}" --dir vt --pattern '*Setup.exe' --pattern '*Portable.zip'
+      - name: Scan on VirusTotal and wait for the results
+        id: vt
+        if: ${{ env.VT_API_KEY != '' }}
+        # Each file is looked up by its SHA-256 first and only uploaded when VirusTotal does not know it (as upstream's copy does).
+        # Then each is asked for again until its analysis is done (at most about 30 minutes), so the notes say what VirusTotal
+        # found and link to the file's own report, which stays, not to the analysis, which only shows a spinner until it ends.
+        # The free API allows 4 requests a minute.
+        run: |
+          python3 - <<'PY'
+          import glob, hashlib, json, os, sys, time, urllib.error, urllib.request, uuid
+          KEY = os.environ["VT_API_KEY"]
+          API = "https://www.virustotal.com/api/v3"
+          def call(url, data=None, headers=None):
+              time.sleep(16)  # 4 requests a minute
+              req = urllib.request.Request(url, data=data, headers={"x-apikey": KEY, **(headers or {})})
+              try:
+                  with urllib.request.urlopen(req, timeout=600) as r:
+                      return r.status, json.load(r)
+              except urllib.error.HTTPError as e:
+                  return e.code, None
+          def upload(path):
+              size = os.path.getsize(path)
+              url = f"{API}/files"
+              if size > 32 << 20:
+                  code, j = call(f"{API}/files/upload_url")
+                  if code != 200:
+                      return code, None
+                  url = j["data"]
+              b = uuid.uuid4().hex
+              head = f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="{os.path.basename(path)}"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode()
+              body = head + open(path, "rb").read() + f"\r\n--{b}--\r\n".encode()
+              return call(url, body, {"Content-Type": f"multipart/form-data; boundary={b}"})
+          def stats_of(j):
+              # (a file VirusTotal has seen but not finished with has no analysis date yet)
+              a = (j or {}).get("data", {}).get("attributes", {})
+              s = a.get("last_analysis_stats")
+              return s if a.get("last_analysis_date") and s and sum(s.values()) > 0 else None
+          files = {}
+          for path in sorted(glob.glob("vt/*")):
+              sha = hashlib.sha256(open(path, "rb").read()).hexdigest()
+              code, j = call(f"{API}/files/{sha}")
+              files[path] = [sha, stats_of(j) if code == 200 else None]
+              if code != 200:
+                  code, _ = upload(path)
+                  if code not in (200, 409):
+                      print(f"{path}: VirusTotal answered {code}", file=sys.stderr)
+          deadline = time.time() + 30 * 60
+          while any(s is None for _, s in files.values()) and time.time() < deadline:
+              for path, f in files.items():
+                  if f[1] is None:
+                      code, j = call(f"{API}/files/{f[0]}")
+                      if code == 200:
+                          f[1] = stats_of(j)
+          rows = []
+          for path, (sha, s) in files.items():
+              link = f"https://www.virustotal.com/gui/file/{sha}/detection"
+              if s is None:
+                  result = "not finished yet: open the report"
+              else:
+                  flagged = s.get("malicious", 0) + s.get("suspicious", 0)
+                  engines = s.get("malicious", 0) + s.get("suspicious", 0) + s.get("undetected", 0) + s.get("harmless", 0)
+                  result = f"{'✅ ' if flagged == 0 else '⚠️ '}{flagged} of {engines} engines flagged it"
+              rows.append((os.path.basename(path), link, result))
+          json.dump(rows, open("vt.json", "w", encoding="utf-8"))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              pick = next((l for n, l, _ in rows if n.endswith("win-x64-Setup.exe")), rows[0][1] if rows else "")
+              out.write(f"url={pick}\n")
+          for row in rows:
+              print(" | ".join(row))
+          PY
+      - name: Put the results into the release notes
+        if: ${{ env.VT_API_KEY != '' && hashFiles('vt.json') != '' }}
+        run: |
+          gh release view "$TAG" --repo "${{ github.repository }}" --json body --jq .body > body.md
+          python3 - <<'PY'
+          import json, re
+          body = open("body.md", encoding="utf-8").read()
+          # (an earlier run's part goes, whether this copy's, between its two marks, or upstream's copy's, from its mark to the end)
+          body = re.sub(r"\n*<!-- virustotal -->.*?<!-- /virustotal -->\n*", "\n\n", body, flags=re.S)
+          body = body.split("<!-- virustotal -->")[0].rstrip()
+          rows = json.load(open("vt.json", encoding="utf-8"))
+          table = "| File | VirusTotal |\n|---|---|\n" + "\n".join(f"| `{n}` | [{r}]({l}) |" for n, l, r in rows)
+          section = "<!-- virustotal -->\n\n**VirusTotal**\n\n" + table + "\n\n<!-- /virustotal -->"
+          # right under lite's own lines (which end at the first rule, above rustyfiles' notes), or at the end without one
+          parts = re.split(r"(\n---\n)", body, maxsplit=1)
+          if len(parts) == 3:
+              notes = parts[0].rstrip() + "\n\n" + section + "\n" + parts[1] + parts[2]
+          else:
+              notes = (body + "\n\n" if body else "") + section + "\n"
+          open("notes.md", "w", encoding="utf-8").write(notes)
+          PY
+          gh release edit "$TAG" --repo "${{ github.repository }}" --notes-file notes.md
