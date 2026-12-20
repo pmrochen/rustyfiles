@@ -72,13 +72,23 @@ Upstream's `release.yml` and `sign-test.yml` stay untouched and never run here.
    - anything under **needs a decision**,
    - the conflicts and how each was resolved,
    - lite-check's output before and after.
-7. **Merge** with a merge commit (no squash, so upstream's history stays as it is), once CI passes. A sync whose lite-check found
-   nothing new and whose CI passes may be merged by the sync job itself; anything hidden, needing a decision, or a new platform
-   waits for a person.
-8. **Release.** Tag the merge on `lite`: `git tag -a lite-vX.Y.Z -m "rustyfiles lite X.Y.Z"` and push the tag.
-   `lite-release.yml` builds x64 and ARM64, packs `rustyfiles-lite` and publishes the release that installed copies update from,
-   with upstream's release notes under one line about lite. A tag with a hyphen (`lite-vX.Y.Z-test.1`) is published as a
-   pre-release, for trying the workflow.
+7. **Merge** with a merge commit (no squash, so upstream's history stays as it is), as soon as CI passes. The sync merges by
+   itself (Paweł, 2026-12-20: releases are fully automatic): what the rules hid is listed in the pull request and in the sync's
+   report, and "keep this one" afterwards is a lite fix like any other. It waits for a person only when it cannot get CI green,
+   or when a conflict cannot be resolved by the rules above.
+8. **Release, by itself.** The merge's push to `lite` starts `lite-tag.yml`: a stable version in Cargo.toml with no `lite-vX.Y.Z`
+   tag yet, and upstream's `vX.Y.Z` merged in, gets the tag, and the workflow starts `lite-release.yml` on it. That builds
+   Windows x64 and ARM64 and Linux x86_64 and aarch64, packs `rustyfiles-lite`, scans with VirusTotal and publishes the release
+   that installed copies update from, with upstream's release notes under one line about lite. Nothing needs pushing by hand.
+   A tag with a hyphen (`lite-vX.Y.Z-test.1`), pushed by hand, is published as a pre-release, for trying the workflow.
+
+## Scheduled tasks
+
+- **Daily upstream sync** (6:43 Polish time): looks for a new stable upstream release and, when there is one, does steps 1 to 7.
+  Step 8 follows from the merge. Most days it finds nothing and stops.
+- **Weekly health check** (Monday 7:38): merges upstream's `main` (betas included) into a throwaway branch `lite-health` without
+  touching `lite`, runs lite-check and CI on it, and checks the latest lite release. It reports only what needs attention, so
+  conflicts and new features show up before the release that brings them.
 
 ## Lite's own fixes
 

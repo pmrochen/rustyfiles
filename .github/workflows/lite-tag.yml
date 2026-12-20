@@ -1,0 +1,70 @@
+name: Lite tag
+
+# Tags and releases lite by itself once the lite branch has taken in a new stable upstream release (LITE.md, step 8).
+#
+# The daily sync merges upstream's vX.Y.Z into lite, which brings upstream's version into Cargo.toml. On that push this workflow
+# sees a stable version with no lite-vX.Y.Z tag yet, checks that upstream's vX.Y.Z really is merged in, tags the push lite-vX.Y.Z
+# and starts lite-release.yml on the tag. Any other push to lite (a lite-only fix, a beta version, a release already tagged) does
+# nothing. A tag pushed with this workflow's token starts no other workflow by itself (GitHub's rule against loops), so the release
+# is started here with workflow_dispatch, which that rule allows.
+on:
+  push:
+    branches: [lite]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: lite-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: A new upstream release?
+        id: v
+        run: |
+          ver="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          echo "lite's version: $ver"
+          case "$ver" in
+            "") echo "::error::no version in Cargo.toml"; exit 1 ;;
+            *-*) echo "a beta: lite follows stable releases only"; exit 0 ;;
+          esac
+          tag="lite-v$ver"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "$tag exists already"
+            exit 0
+          fi
+          # (only a version that is upstream's own release, merged in: not a version typed into Cargo.toml by hand)
+          if ! git fetch --no-tags https://github.com/gelenmedya/rustyfiles "refs/tags/v$ver:refs/upstream/v$ver"; then
+            echo "::warning::upstream has no tag v$ver: no lite release"
+            exit 0
+          fi
+          if ! git merge-base --is-ancestor "refs/upstream/v$ver^{commit}" HEAD; then
+            echo "::warning::upstream's v$ver is not merged into lite: no lite release"
+            exit 0
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+      - name: Tag
+        if: steps.v.outputs.tag != ''
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "rustyfiles lite $VERSION"
+          git push origin "$TAG"
+      - name: Release
+        if: steps.v.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: gh workflow run lite-release.yml --ref "$TAG" --repo "${{ github.repository }}"

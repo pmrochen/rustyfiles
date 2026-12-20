@@ -14,6 +14,9 @@ name: Lite release
 on:
   push:
     tags: ["lite-v*"]
+  # (lite-tag.yml starts it on the tag it made, since a tag pushed by a workflow starts nothing by itself; started by hand, pick
+  # a lite-v* tag as the ref: the version is read from it)
+  workflow_dispatch:
 
 permissions:
   contents: write
