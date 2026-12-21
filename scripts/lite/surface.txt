@@ -146,6 +146,7 @@ arg --ready-event seen
 arg --register seen
 arg --reload seen
 arg --res seen
+arg --resident hide
 arg --safe seen
 arg --saved seen
 arg --secret-flag seen
@@ -204,6 +205,7 @@ setting alternating_rows seen
 setting animations seen
 setting app_icon seen
 setting archive_choices seen
+setting archive_remember_passwords keep
 setting archives_open_in seen
 setting auto_update seen
 setting backdrop seen
@@ -390,6 +392,7 @@ setting files_first seen
 setting filter_arrow_navigation seen
 setting first_start_ms seen
 setting fix_name_characters seen
+setting flight_offered hide
 setting focus_new_tab seen
 setting folder_aliases seen
 setting folder_animations seen
@@ -421,6 +424,7 @@ setting hide_tray_icon seen
 setting home_drives_list seen
 setting home_hidden seen
 setting home_split_drives seen
+setting hypersnip_snip hide
 setting hypertask_key hide
 setting icon_theme seen
 setting icon_theme_pack seen
@@ -478,6 +482,7 @@ setting preview_folder_size_on_request seen
 setting preview_height seen
 setting preview_narrow_mode seen
 setting preview_open seen
+setting preview_picture_height keep
 setting preview_position seen
 setting preview_width seen
 setting props_size seen
@@ -496,6 +501,7 @@ setting recent_cleared_ms seen
 setting recent_hidden seen
 setting recent_removed seen
 setting recycle_pin_position seen
+setting rename_new_item keep
 setting rename_several_in_place seen
 setting renderer seen
 setting restore_session seen
@@ -756,6 +762,7 @@ name crates/rf-app/src/i18n.rs 5
 name crates/rf-app/src/i18n_en.rs 6
 name crates/rf-app/src/installer.rs 1
 name crates/rf-app/src/lib.rs 5
+name crates/rf-app/src/look/app.rs 1
 name crates/rf-app/src/quick_jump.rs 1
 name crates/rf-app/src/quick_search.rs 1
 name crates/rf-app/src/search_pipe.rs 2
@@ -803,9 +810,10 @@ name crates/rf-win/src/fp_guard.rs 1
 name crates/rf-win/src/inputlang.rs 1
 name crates/rf-win/src/lockers.rs 1
 name crates/rf-win/src/neighbours.rs 1
-name crates/rf-win/src/ownfolder.rs 4
+name crates/rf-win/src/ownfolder.rs 6
 name crates/rf-win/src/package.rs 2
 name crates/rf-win/src/portable.rs 4
+name crates/rf-win/src/removal.rs 1
 name crates/rf-win/src/shell_switch.rs 2
 name crates/rf-win/src/shellhost/appcmd.rs 2
 name crates/rf-win/src/shellhost/mode.rs 2
@@ -814,3 +822,4 @@ name crates/rf-win/src/startup/gate.rs 3
 name crates/rf-win/src/toast_post.rs 1
 name crates/rf-win/src/trayhost/relay.rs 3
 name crates/rf-win/src/trayhost/win.rs 1
+name crates/rf-win/src/winkey/remote.rs 1
