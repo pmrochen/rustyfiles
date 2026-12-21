@@ -56,8 +56,9 @@ def clean(tag: str) -> bool:
         why("no VT_API_KEY: the portable zips stay out")
         return False
     with tempfile.TemporaryDirectory() as d:
-        got = subprocess.run(["gh", "release", "download", tag, "--repo", UPSTREAM, "--dir", d, "--pattern", "*Portable.zip"],
+        got = subprocess.run(["gh", "release", "download", tag, "--repo", UPSTREAM, "--dir", d, "--pattern", "*-win-*Portable.zip"],
                              capture_output=True, text=True)
+        # (Windows only: upstream's macOS zip, rustyfiles-osx-Portable.zip, has nothing to do with lite's)
         zips = sorted(glob.glob(os.path.join(d, "*Portable.zip")))
         if got.returncode != 0 or not zips:
             why(f"{UPSTREAM} {tag} has no portable zip to look at ({got.stderr.strip()}): they stay out")
