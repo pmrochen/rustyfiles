@@ -81,11 +81,16 @@ Upstream's `release.yml` and `sign-test.yml` stay untouched and never run here.
    Windows x64 and ARM64 and Linux x86_64 and aarch64, packs `rustyfiles-lite`, scans with VirusTotal and publishes the release
    that installed copies update from, with upstream's release notes under one line about lite. Nothing needs pushing by hand.
    A tag with a hyphen (`lite-vX.Y.Z-test.1`), pushed by hand, is published as a pre-release, for trying the workflow.
+   **Windows portable zips** go out only while upstream's own portable zips for that version are not flagged on VirusTotal
+   (Paweł, 2026-12-21: upstream's x64 zip was flagged, and lite's with it). `scripts/lite/portable.py` is the rule;
+   `lite-release.yml` leaves them off a new release, and `lite-portable.yml` takes them off the releases already out or puts
+   them back once upstream's are clean (the zips are kept as workflow artifacts for 90 days).
 
 ## Scheduled tasks
 
 - **Daily upstream sync** (6:43 Polish time): looks for a new stable upstream release and, when there is one, does steps 1 to 7.
-  Step 8 follows from the merge. Most days it finds nothing and stops.
+  Step 8 follows from the merge. Most days it finds nothing and stops. Every day it also starts `lite-portable.yml`, so the
+  portable zips come back as soon as upstream's are clean.
 - **Weekly health check** (Monday 7:38): merges upstream's `main` (betas included) into a throwaway branch `lite-health` without
   touching `lite`, runs lite-check and CI on it, and checks the latest lite release. It reports only what needs attention, so
   conflicts and new features show up before the release that brings them.

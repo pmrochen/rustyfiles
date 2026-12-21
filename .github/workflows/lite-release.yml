@@ -4,7 +4,7 @@ name: Lite release
 # there; it only runs for v* tags, and upstream's v* tags are never pushed to this repository).
 #
 # Push a tag like lite-v1.3.0 on the lite branch: builds x64 and ARM64, packs with Velopack as rustyfiles-lite (Setup.exe,
-# portable zip, update packages) and publishes the GitHub release that installed copies of lite update from. The version is
+# portable zip, update packages; the portable zips only while upstream's are not flagged on VirusTotal, scripts/lite/portable.py) and publishes the GitHub release that installed copies of lite update from. The version is
 # upstream's: lite-v1.3.0 is rustyfiles 1.3.0 (docs/lite/inventory.md, section 7).
 #
 # A tag with a hyphen (lite-v1.3.0-test.1) is published as a PRE-RELEASE: installed copies leave it out unless their beta switch
@@ -188,20 +188,55 @@ jobs:
             if ($a -ne $b) { throw "$($pair[0]): the root 'rustyfiles lite.exe' is not our launcher" }
             Write-Host "$($pair[0]): root 'rustyfiles lite.exe' is our launcher"
           }
+      - name: Portable zips allowed?
+        # While rustyfiles' own portable zips are flagged on VirusTotal, lite's releases carry none (Paweł, 2026-12-21; see
+        # scripts/lite/portable.py). They are still kept, as this run's artifact portable-<tag>, for lite-portable.yml to put
+        # them on the release once upstream's are clean.
+        id: portable
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: python scripts/lite/portable.py clean ${{ steps.v.outputs.upstream }} | Out-File -Append $env:GITHUB_OUTPUT
+      - name: Keep the portable zips
+        # v7.0.2, pinned to its commit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: portable-${{ github.ref_name }}
+          path: |
+            Releases/rustyfiles-lite-win-x64-Portable.zip
+            Releases-arm64/rustyfiles-lite-win-arm64-Portable.zip
+          if-no-files-found: error
+          retention-days: 90
       - name: Publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         # Uploaded as a DRAFT, then given its notes and made public in ONE call (as upstream publishes a beta): there is no moment
         # at which an installed copy could take it without the notes' "important update" mark, or take a test build as a release.
+        # (a portable zip that may not go out is taken off the draft before that: vpk uploads every file it packed)
         run: |
           vpk upload github -c win-x64 --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '' }} --releaseName "rustyfiles lite ${{ steps.v.outputs.version }}" --tag ${{ github.ref_name }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ('${{ steps.portable.outputs.clean }}' -ne 'true') {
+            gh release delete-asset ${{ github.ref_name }} rustyfiles-lite-win-x64-Portable.zip --repo ${{ github.repository }} --yes
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
           gh release edit ${{ github.ref_name }} --repo ${{ github.repository }} --notes-file notes.md --draft=false ${{ steps.v.outputs.pre == 'true' && '--prerelease' || '--prerelease=false --latest' }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Publish (ARM64)
-        # Added to the release the x64 upload made, once it is public
-        run: vpk upload github -c win-arm64 -o Releases-arm64 --merge --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '--publish' }} --releaseName "rustyfiles lite ${{ steps.v.outputs.version }}" --tag ${{ github.ref_name }}
+        # Added to the release the x64 upload made, once it is public (it can only find a public one: its portable zip, when it
+        # may not go out, is taken off right after)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          vpk upload github -c win-arm64 -o Releases-arm64 --merge --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '--publish' }} --releaseName "rustyfiles lite ${{ steps.v.outputs.version }}" --tag ${{ github.ref_name }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ('${{ steps.portable.outputs.clean }}' -ne 'true') {
+            gh release delete-asset ${{ github.ref_name }} rustyfiles-lite-win-arm64-Portable.zip --repo ${{ github.repository }} --yes
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
   # Linux packages (docs/lite/inventory.md, section 9): a Debian package, an RPM and an AppImage, for x86_64 and aarch64, built by
   # lite's own packaging/linux/lite/build.sh (upstream's packaging/linux/ stays as it is). Built inside Ubuntu 20.04 as upstream

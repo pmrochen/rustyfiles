@@ -1,0 +1,103 @@
+name: Lite portable zips
+
+# Puts lite's Windows portable zips on its releases, or takes them off, by whether rustyfiles' own portable zips for the same
+# version are flagged on VirusTotal (Paweł, 2026-12-21: while upstream's are flagged, lite offers none; they come back as soon as
+# upstream's are clean). The rule itself is scripts/lite/portable.py; lite-release.yml applies it to a new release.
+#
+# For each lite release (not a pre-release):
+# - upstream's are flagged, and the release has portable zips: they are kept as this run's artifact portable-<tag> (90 days),
+#   taken off the release, and their VirusTotal rows taken out of its notes;
+# - upstream's are clean, and the release has none: the newest artifact portable-<tag> (this workflow's, or the one the release
+#   run kept) goes back on the release, and lite-virustotal.yml writes their rows again. Past 90 days there is nothing left to put
+#   back: the next release brings them.
+# The daily sync starts it (scheduled workflows run only on main, which stays as upstream has it); a push that changes it runs it.
+on:
+  push:
+    branches: [lite]
+    paths: [".github/workflows/lite-portable.yml", "scripts/lite/portable.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: lite-portable
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      tags: ${{ steps.tags.outputs.tags }}
+    steps:
+      - id: tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tags=$(gh api "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq '[.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | startswith("lite-v")) | .tag_name]')
+          echo "tags=$tags" | tee -a "$GITHUB_OUTPUT"
+
+  release:
+    needs: list
+    if: ${{ needs.list.outputs.tags != '[]' }}
+    runs-on: ubuntu-latest
+    strategy:
+      # (one at a time: VirusTotal's free key allows 4 requests a minute)
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJSON(needs.list.outputs.tags) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ matrix.tag }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: What there is, and what may be
+        id: s
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: |
+          n=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '[.assets[].name | select(endswith("Portable.zip"))] | length')
+          echo "has=$([ "$n" -gt 0 ] && echo true || echo false)" | tee -a "$GITHUB_OUTPUT"
+          python3 scripts/lite/portable.py clean "v${TAG#lite-v}" | tee -a "$GITHUB_OUTPUT"
+      - name: Take them off (keep them first)
+        if: ${{ steps.s.outputs.has == 'true' && steps.s.outputs.clean != 'true' }}
+        run: |
+          gh release download "$TAG" --repo "$REPO" --dir portable --pattern '*Portable.zip'
+          ls -l portable
+      - name: Keep them
+        if: ${{ steps.s.outputs.has == 'true' && steps.s.outputs.clean != 'true' }}
+        # v7.0.2, pinned to its commit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: portable-${{ matrix.tag }}
+          path: portable/*Portable.zip
+          if-no-files-found: error
+          retention-days: 90
+      - name: Off the release and its notes
+        if: ${{ steps.s.outputs.has == 'true' && steps.s.outputs.clean != 'true' }}
+        run: |
+          for f in portable/*Portable.zip; do
+            gh release delete-asset "$TAG" "$(basename "$f")" --repo "$REPO" --yes
+          done
+          gh release view "$TAG" --repo "$REPO" --json body --jq .body > body.md
+          python3 scripts/lite/portable.py strip-notes < body.md > notes.md
+          if ! cmp -s body.md notes.md; then gh release edit "$TAG" --repo "$REPO" --notes-file notes.md; fi
+          echo "$TAG: portable zips taken off" >> "$GITHUB_STEP_SUMMARY"
+      - name: Back on the release
+        if: ${{ steps.s.outputs.has != 'true' && steps.s.outputs.clean == 'true' }}
+        run: |
+          id=$(gh api "repos/$REPO/actions/artifacts?name=portable-$TAG&per_page=100" \
+            --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
+          if [ -z "$id" ]; then
+            echo "::warning::$TAG: upstream's portable zips are clean, but this release's are no longer kept; the next release brings them"
+            exit 0
+          fi
+          gh api "repos/$REPO/actions/artifacts/$id/zip" > portable.zip
+          mkdir portable && unzip -j portable.zip -d portable
+          ls -l portable
+          gh release upload "$TAG" portable/*Portable.zip --repo "$REPO" --clobber
+          gh workflow run lite-virustotal.yml --repo "$REPO" --ref lite -f tag="$TAG"
+          echo "$TAG: portable zips back on" >> "$GITHUB_STEP_SUMMARY"
