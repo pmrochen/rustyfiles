@@ -109,8 +109,8 @@ jobs:
       - name: Release notes
         # Upstream's notes for the same version, under a line that says what lite is. They must come along: installed copies read
         # the notes for the hidden "important update" mark (installer.rs, IMPORTANT_MARK). Upstream's VirusTotal part is dropped
-        # (those scans are of upstream's files), issue numbers are pointed at upstream, and @names are put in code so that
-        # nobody is notified from here.
+        # (those scans are of upstream's files), and so is any section that links to upstream's release files; issue numbers
+        # are pointed at upstream, and @names are put in code so that nobody is notified from here.
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -135,6 +135,10 @@ jobs:
             "On Linux: ``rustyfiles-lite-linux-x86_64`` or ``-aarch64``, as ``.deb`` (Debian, Ubuntu), ``.rpm`` (Fedora, openSUSE) or ``.AppImage`` (any other). " +
             "They install beside rustyfiles and share its settings; they do not update themselves."
           Set-Content -Path notes.md -Encoding utf8 -Value "$head`n`n---`n`n$body`n"
+          # (without upstream's sections that link to the full app's release files, such as "Which file to download": Paweł,
+          # 2026-12-21; scripts/lite/notes.py)
+          python scripts/lite/notes.py notes.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-Content notes.md | Select-Object -First 12
       - name: Launcher out of the program files
         # rustyfiles-launcher.exe came with the program files, but it is not one of them: it takes the place of Velopack's stub at
