@@ -79,7 +79,8 @@ Upstream's `release.yml` and `sign-test.yml` stay untouched and never run here.
 8. **Release, by itself.** The merge's push to `lite` starts `lite-tag.yml`: a stable version in Cargo.toml with no `lite-vX.Y.Z`
    tag yet, and upstream's `vX.Y.Z` merged in, gets the tag, and the workflow starts `lite-release.yml` on it. That builds
    Windows x64 and ARM64 and Linux x86_64 and aarch64, packs `rustyfiles-lite`, scans with VirusTotal and publishes the release
-   that installed copies update from, with upstream's release notes under one line about lite. Nothing needs pushing by hand.
+   that installed copies update from, with upstream's release notes under lite's own lines, less any section of them that links to the full app's release
+   files, such as "Which file to download" (Paweł, 2026-12-21; `scripts/lite/notes.py`, and `lite-notes.yml` for releases already out). Nothing needs pushing by hand.
    A tag with a hyphen (`lite-vX.Y.Z-test.1`), pushed by hand, is published as a pre-release, for trying the workflow.
    **Windows portable zips** go out only while upstream's own portable zips for that version are not flagged on VirusTotal
    (Paweł, 2026-12-21: upstream's x64 zip was flagged, and lite's with it). `scripts/lite/portable.py` is the rule;

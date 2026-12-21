@@ -1,0 +1,37 @@
+name: Lite release notes
+
+# Applies scripts/lite/notes.py to the notes of every lite release already out: upstream's sections that link to the full
+# app's release files ("Which file to download") come off them (Paweł, 2026-12-21). lite-release.yml does the same for a new
+# release. Runs on a push that changes this or the script, or by hand; a release whose notes have nothing to take off is left
+# as it is.
+on:
+  push:
+    branches: [lite]
+    paths: [".github/workflows/lite-notes.yml", "scripts/lite/notes.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every lite release
+        run: |
+          for tag in $(gh api "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | select(.tag_name | startswith("lite-v")) | .tag_name'); do
+            gh release view "$tag" --repo "$REPO" --json body --jq .body > body.md
+            cp body.md notes.md
+            python3 scripts/lite/notes.py notes.md
+            if cmp -s body.md notes.md; then
+              echo "$tag: nothing to take off"
+            else
+              diff body.md notes.md || true
+              gh release edit "$tag" --repo "$REPO" --notes-file notes.md
+              echo "$tag: notes trimmed" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
