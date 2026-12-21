@@ -59,7 +59,8 @@ New features of rustyfiles are sorted into kept or left out by the same sentence
 
 Download the installer from [Releases](https://github.com/pmrochen/rustyfiles/releases/latest):
 `rustyfiles-lite-win-x64-Setup.exe` for most PCs, `rustyfiles-lite-win-arm64-Setup.exe` for Windows on
-ARM. A portable zip is there too. Windows 11 is required.
+ARM. A portable zip is there too, except while rustyfiles' own portable zip is flagged on VirusTotal.
+Windows 11 is required.
 
 The installer is **not code-signed**. If Windows says "Windows protected your PC", click
 **More info**, then **Run anyway**. No administrator password is needed; installed copies update
