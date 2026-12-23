@@ -51,6 +51,9 @@ pub enum Feature {
     AdminHelper,
     /// The global shortcut that stops a USB drive.
     UsbHotkey,
+    /// The "What's new" tab after an update: it shows off the full app's new features, most of which lite leaves out, and links to
+    /// their Settings pages (1.3.3: desktop snow, the Dock, the desktop's selection).
+    WhatsNew,
 }
 
 /// The features lite has after all (none yet: a feature moves here when you say "keep this one").

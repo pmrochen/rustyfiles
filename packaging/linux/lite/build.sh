@@ -7,8 +7,7 @@
 # Output: target/linux-lite/rustyfiles-lite-linux-<arch>.{deb,rpm,AppImage}
 #
 # Every name differs from the full rustyfiles', so both install side by side: the program /usr/bin/rustyfiles-lite (a link to
-# /usr/lib/rustyfiles-lite/, where DirectLook sits beside it, since the app finds DirectLook next to its own file and
-# /usr/bin/directlook is the full app's), the desktop entry com.rustyfiles.lite.linux.desktop (the window's app id, and the name
+# /usr/lib/rustyfiles-lite/; DirectLook runs inside it, as in the full app), the desktop entry com.rustyfiles.lite.linux.desktop (the window's app id, and the name
 # mimeapps.list gives the default file manager: rf_core::lite::linux), the icon rustyfiles-lite. Settings and data are shared
 # with the full app, as on Windows.
 #
@@ -38,7 +37,7 @@ DESKTOP=com.rustyfiles.lite.linux.desktop
 OUT="$ROOT/target/linux-lite"
 mkdir -p "$OUT"
 
-cargo build --release --locked -p rf-app --bin rustyfiles-lite --bin directlook
+cargo build --release --locked -p rf-app --bin rustyfiles-lite
 
 # stage <root>: the installed files under <root> (/usr/...), as every package has them
 stage() {
@@ -47,7 +46,6 @@ stage() {
   install -d "$r/usr/bin" "$r/usr/lib/$NAME" "$r/usr/share/applications" "$r/usr/share/icons/hicolor/256x256/apps" \
     "$r/usr/share/icons/hicolor/scalable/apps" "$r/usr/share/doc/$NAME"
   install -m 755 "target/release/$NAME" "$r/usr/lib/$NAME/$NAME"
-  install -m 755 target/release/directlook "$r/usr/lib/$NAME/directlook"
   ln -s "../lib/$NAME/$NAME" "$r/usr/bin/$NAME"
   install -m 644 "$HERE/$DESKTOP" "$r/usr/share/applications/$DESKTOP"
   install -m 644 "crates/rf-app/assets/lite/$NAME.png" "$r/usr/share/icons/hicolor/256x256/apps/$NAME.png"
@@ -153,9 +151,7 @@ build_appimage() {
   rm -rf "$app"
   install -d "$app/usr/bin" "$app/usr/share/applications" "$app/usr/share/icons/hicolor/256x256/apps" \
     "$app/usr/share/icons/hicolor/scalable/apps" "$app/usr/share/doc/$NAME"
-  # (both programs in usr/bin: DirectLook is found beside the app)
   install -m 755 "target/release/$NAME" "$app/usr/bin/$NAME"
-  install -m 755 target/release/directlook "$app/usr/bin/directlook"
   install -m 644 "crates/rf-app/assets/lite/$NAME.png" "$app/usr/share/icons/hicolor/256x256/apps/$NAME.png"
   install -m 644 "crates/rf-app/assets/lite/$NAME.svg" "$app/usr/share/icons/hicolor/scalable/apps/$NAME.svg"
   install -m 644 packaging/linux/copyright "$app/usr/share/doc/$NAME/copyright"

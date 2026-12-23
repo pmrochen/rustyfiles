@@ -154,6 +154,7 @@ with the rule of section 2.
 | **Default file manager** (folders, Win+E, This PC) | `rf-win/src/default_fm.rs` | | **Keep** | A role only one program holds (section 2). |
 | Quick setup on Home, tips, notices | `suggest.rs`, `notices.rs` | | **Keep, filtered** | Never suggest a hidden feature. |
 | App icon choice | `app_icon.rs` | | **Keep** | |
+| **"What's new" tab after an update** (new in 1.3.3) | `whats_new.rs`, `whats_new/<version>.toml` | | **Hide** (rule 8, added by the 1.3.3 sync) | It shows off the full app's new features, mostly ones lite leaves out, with links to their Settings pages. Its switch in About is hidden too; the record of the version it was shown for (`whats_new_seen`) stays the full app's. |
 
 ---
 
