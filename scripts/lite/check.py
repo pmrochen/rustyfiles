@@ -120,9 +120,13 @@ def surface():
         sys.exit("lite-check: `pub enum Sub` not found in settings_nav.rs; the check needs updating")
     for name in re.findall(r"^\s+([A-Z][A-Za-z0-9]*),", nav, re.M):
         items[("sub", name)] = None
-    st = block(read(APP / "settings.rs"), r"^pub struct Settings \{")
+    # (the settings moved into their own crate, rf-settings, in 1.3.3; rf-app's settings.rs before)
+    st = None
+    for f in (ROOT / "crates" / "rf-settings" / "src" / "lib.rs", APP / "settings.rs"):
+        if f.exists() and st is None:
+            st = block(read(f), r"^pub struct Settings \{")
     if st is None:
-        sys.exit("lite-check: `pub struct Settings` not found in settings.rs; the check needs updating")
+        sys.exit("lite-check: `pub struct Settings` not found in rf-settings or settings.rs; the check needs updating")
     for name in re.findall(r"^\s+pub ([a-z_][a-z0-9_]*):", st, re.M):
         items[("setting", name)] = None
     cargo = read(ROOT / "Cargo.toml")
@@ -132,7 +136,7 @@ def surface():
     for name in platforms("release.yml"):
         items[("platform", name)] = None
     own = set(OWN)
-    for p in rust_files("crates/rf-app/src", "crates/rf-win/src", "crates/rf-startup/src"):
+    for p in rust_files("crates/rf-app/src", "crates/rf-win/src", "crates/rf-startup/src", "crates/rf-settings/src"):
         if rel(p) in own:
             continue
         for a in ARG.findall(read(p)):

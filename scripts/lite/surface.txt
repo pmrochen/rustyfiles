@@ -77,6 +77,7 @@ arg --cwd seen
 arg --data seen
 arg --delete-shared-desktop seen
 arg --desktop-preview seen
+arg --directlook keep
 arg --dock seen
 arg --done-event seen
 arg --downloads seen
@@ -214,6 +215,7 @@ setting background_notice_due seen
 setting background_offered seen
 setting background_opacity seen
 setting backspace_to_parent seen
+setting before_bundle keep
 setting beta_updates seen
 setting binary_prefixes seen
 setting bookmarks_bar seen
@@ -277,6 +279,7 @@ setting dock_app_badges seen
 setting dock_app_menu seen
 setting dock_apps_left seen
 setting dock_apps_where seen
+setting dock_attention_bounce hide
 setting dock_autohide seen
 setting dock_autohide_delay seen
 setting dock_autohide_slide seen
@@ -291,6 +294,7 @@ setting dock_clock_hide_date hide
 setting dock_clock_seconds seen
 setting dock_compact_when_thin seen
 setting dock_corner_radius seen
+setting dock_edge_gap hide
 setting dock_enabled seen
 setting dock_fullscreen_ignored_apps seen
 setting dock_gap_menu seen
@@ -311,6 +315,7 @@ setting dock_lively seen
 setting dock_lock_icons seen
 setting dock_magnify seen
 setting dock_maximized_backdrop seen
+setting dock_middle_low hide
 setting dock_minimize_flight seen
 setting dock_one_switch seen
 setting dock_opacity seen
@@ -350,6 +355,7 @@ setting dock_status_hidden seen
 setting dock_status_order seen
 setting dock_switcher_glass seen
 setting dock_switcher_hover_selects seen
+setting dock_switcher_leave_grave hide
 setting dock_text_color hide
 setting dock_thin_when_maximized seen
 setting dock_tray_all_icons seen
@@ -517,8 +523,14 @@ setting search_index seen
 setting search_max_results seen
 setting seasonal_decor seen
 setting seasonal_decor_no_dock seen
+setting seasonal_desktop_snow hide
 setting seasonal_notice seen
 setting seasonal_reset_done seen
+setting seasonal_snow_amount hide
+setting seasonal_snow_density hide
+setting seasonal_snow_size hide
+setting seasonal_snow_speed hide
+setting seasonal_snow_sway hide
 setting seasonal_strip_seen seen
 setting select_on_hover seen
 setting select_previous_on_up seen
@@ -548,6 +560,7 @@ setting show_statusbar seen
 setting show_system_files seen
 setting show_thumbnails seen
 setting show_toolbar seen
+setting show_whats_new hide
 setting sidebar_bin_in_list seen
 setting sidebar_compact seen
 setting sidebar_drive_bars seen
@@ -593,6 +606,7 @@ setting tab_shows_path seen
 setting tab_terminal_button seen
 setting tabs_fit_names seen
 setting tabs_reach_top seen
+setting tc_arrows_unmark keep
 setting tc_confirm_ops keep
 setting tc_keys keep
 setting terminal_arguments seen
@@ -635,6 +649,7 @@ setting video_badge seen
 setting video_badge_corner seen
 setting warn_extension_change seen
 setting web_search seen
+setting whats_new_seen hide
 setting window seen
 setting window_display seen
 setting windows_file_explorer_theme seen
@@ -650,11 +665,13 @@ crate rf-core seen
 crate rf-dialog seen
 crate rf-elevate seen
 crate rf-glass seen
+crate rf-i18n keep
 crate rf-jxl seen
 crate rf-launcher seen
 crate rf-linux seen
 crate rf-nearby seen
 crate rf-player seen
+crate rf-settings keep
 crate rf-shellguard seen
 crate rf-startup keep
 crate rf-win seen
@@ -722,16 +739,18 @@ gate crates/rf-app/src/notices.rs 4
 gate crates/rf-app/src/organizer/mod.rs 4
 gate crates/rf-app/src/quick_search.rs 2
 gate crates/rf-app/src/seasonal.rs 2
-gate crates/rf-app/src/settings.rs 4
 gate crates/rf-app/src/settings_nav.rs 1
-gate crates/rf-app/src/settings_view.rs 27
+gate crates/rf-app/src/settings_view.rs 30
 gate crates/rf-app/src/suggest.rs 10
 gate crates/rf-app/src/update_splash.rs 2
 gate crates/rf-app/src/usb_hotkey.rs 2
+gate crates/rf-app/src/whats_new.rs 4
 gate crates/rf-app/src/workspace.rs 4
 gate crates/rf-dialog/src/ipc.rs 1
+gate crates/rf-launcher/src/directlook.rs 1
 gate crates/rf-linux/src/platform.rs 5
 gate crates/rf-linux/src/stubs.rs 5
+gate crates/rf-settings/src/lib.rs 2
 gate crates/rf-win/src/app_icon.rs 2
 gate crates/rf-win/src/default_fm.rs 7
 gate crates/rf-win/src/dialog_reg.rs 1
@@ -758,15 +777,13 @@ name crates/rf-app/src/dock/control.rs 2
 name crates/rf-app/src/dock/host.rs 1
 name crates/rf-app/src/dock/mod.rs 1
 name crates/rf-app/src/hyperdownload.rs 3
-name crates/rf-app/src/i18n.rs 5
 name crates/rf-app/src/i18n_en.rs 6
 name crates/rf-app/src/installer.rs 1
 name crates/rf-app/src/lib.rs 5
-name crates/rf-app/src/look/app.rs 1
+name crates/rf-app/src/look/app.rs 4
 name crates/rf-app/src/quick_jump.rs 1
 name crates/rf-app/src/quick_search.rs 1
 name crates/rf-app/src/search_pipe.rs 2
-name crates/rf-app/src/settings.rs 1
 name crates/rf-app/src/settings_view.rs 3
 name crates/rf-app/src/shell/desktop/open.rs 3
 name crates/rf-app/src/shell/keylayer.rs 1
@@ -778,6 +795,7 @@ name crates/rf-app/src/themes_market.rs 2
 name crates/rf-app/src/update_splash.rs 3
 name crates/rf-app/src/video_thumb.rs 4
 name crates/rf-app/src/video_thumb_helper.rs 1
+name crates/rf-app/src/whats_new.rs 1
 name crates/rf-convert/src/video.rs 1
 name crates/rf-core/src/addrcmd.rs 1
 name crates/rf-core/src/organize/plan.rs 1
@@ -789,9 +807,13 @@ name crates/rf-dialog/src/ipc.rs 10
 name crates/rf-dialog/src/lib.rs 1
 name crates/rf-elevate/build.rs 1
 name crates/rf-elevate/src/lib.rs 1
+name crates/rf-i18n/build.rs 1
+name crates/rf-i18n/src/lib.rs 5
 name crates/rf-launcher/build.rs 1
+name crates/rf-launcher/src/directlook.rs 4
 name crates/rf-launcher/src/main.rs 3
 name crates/rf-launcher/src/open.rs 8
+name crates/rf-settings/src/lib.rs 1
 name crates/rf-shellguard/build.rs 1
 name crates/rf-shellguard/src/paths.rs 4
 name crates/rf-shellguard/src/runner_tests.rs 3
@@ -802,7 +824,7 @@ name crates/rf-win/examples/window_leak.rs 2
 name crates/rf-win/src/app_icon.rs 2
 name crates/rf-win/src/convert_video.rs 1
 name crates/rf-win/src/cursor_blur.rs 2
-name crates/rf-win/src/default_fm.rs 25
+name crates/rf-win/src/default_fm.rs 26
 name crates/rf-win/src/dialog_reg.rs 1
 name crates/rf-win/src/dock/identity.rs 3
 name crates/rf-win/src/dock/ownpins.rs 2
@@ -820,6 +842,7 @@ name crates/rf-win/src/shellhost/mode.rs 2
 name crates/rf-win/src/single_instance.rs 1
 name crates/rf-win/src/startup/gate.rs 3
 name crates/rf-win/src/toast_post.rs 1
+name crates/rf-win/src/tray.rs 1
 name crates/rf-win/src/trayhost/relay.rs 3
 name crates/rf-win/src/trayhost/win.rs 1
 name crates/rf-win/src/winkey/remote.rs 1

@@ -283,7 +283,6 @@ jobs:
         run: |
           dpkg-deb -c dist/*.deb | tee deb.txt
           grep -q 'usr/bin/rustyfiles-lite -> ../lib/rustyfiles-lite/rustyfiles-lite' deb.txt
-          grep -q 'usr/lib/rustyfiles-lite/directlook$' deb.txt
           grep -q 'usr/share/applications/com.rustyfiles.lite.linux.desktop$' deb.txt
           if grep -E '\./usr/bin/(rustyfiles|directlook)$|applications/(rustyfiles|com\.rustyfiles\.linux)\.desktop$' deb.txt; then exit 1; fi
           rpm -qlp dist/*.rpm | grep -qx /usr/bin/rustyfiles-lite
