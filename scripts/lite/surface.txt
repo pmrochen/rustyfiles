@@ -751,7 +751,7 @@ gate crates/rf-launcher/src/directlook.rs 1
 gate crates/rf-linux/src/platform.rs 5
 gate crates/rf-linux/src/stubs.rs 5
 gate crates/rf-settings/src/lib.rs 2
-gate crates/rf-win/src/app_icon.rs 2
+gate crates/rf-win/src/app_icon.rs 3
 gate crates/rf-win/src/default_fm.rs 7
 gate crates/rf-win/src/dialog_reg.rs 1
 gate crates/rf-win/src/dialogs.rs 2

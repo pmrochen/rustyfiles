@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 use crate::shortcut;
 
 /// The name Velopack gives the shortcuts (the package title).
-const LINK: &str = "rustyfiles.lnk";
+// (lite: its own title; with upstream's name the chosen icon never reached lite's shortcuts)
+const LINK: &str = rf_core::lite::SHORTCUT;
 
 /// The places rustyfiles' shortcuts are kept in: the Start menu's programs, the desktop, the taskbar's pins.
 pub fn candidates() -> Vec<PathBuf> {
@@ -157,6 +158,13 @@ pub fn apply_to_windows(wanted: Option<&str>) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_icon_goes_to_the_shortcuts_lite_is_installed_with() {
+        let links = candidates();
+        assert!(!links.is_empty());
+        assert!(links.iter().all(|l| l.ends_with("rustyfiles lite.lnk")), "{links:?}");
+    }
 
     #[test]
     fn only_our_own_shortcuts_get_the_icon_and_the_default_clears_it() {
