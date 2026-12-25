@@ -155,6 +155,9 @@ with the rule of section 2.
 | Quick setup on Home, tips, notices | `suggest.rs`, `notices.rs` | | **Keep, filtered** | Never suggest a hidden feature. |
 | App icon choice | `app_icon.rs` | | **Keep** | |
 | **"What's new" tab after an update** (new in 1.3.3) | `whats_new.rs`, `whats_new/<version>.toml` | | **Hide** (rule 8, added by the 1.3.3 sync) | It shows off the full app's new features, mostly ones lite leaves out, with links to their Settings pages. Its switch in About is hidden too; the record of the version it was shown for (`whats_new_seen`) stays the full app's. |
+| **HyperDrive** (new in 1.3.4: cloud accounts through the add-on's own rclone, mounted as drive letters) | `hyperdrive/` | | **Hide** (rules 3, 4 and 5, added by the 1.3.4 sync) | An add-on, and add-ons are hidden; it runs another program and goes on the network. `hyperdrive::apply` never starts it, whatever the shared `hyperdrive_enabled` says, and the sidebar lists no accounts. |
+| **Emoji panel on Win+.** (new in 1.3.4) | `emoji_panel/`, `shell/keylayer.rs` | | **Hide** (rule 2, added by the 1.3.4 sync) | It takes a Windows shortcut over. Its row in Settings › Shortcuts is hidden and the keyboard layer never claims it. |
+| **Discord and review invitations on Home** (new in 1.3.4) | `suggest.rs` (`invitation`) | | **Hide** (rule 8, added by the 1.3.4 sync) | Prompts that come up on their own, as the star and coffee strips (`Feature::Donate`). Their records in the shared settings stay the full app's. |
 
 ---
 

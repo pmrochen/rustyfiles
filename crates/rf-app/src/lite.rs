@@ -54,6 +54,10 @@ pub enum Feature {
     /// The "What's new" tab after an update: it shows off the full app's new features, most of which lite leaves out, and links to
     /// their Settings pages (1.3.3: desktop snow, the Dock, the desktop's selection).
     WhatsNew,
+    /// rustyfiles' own emoji panel on Win+. (1.3.4): it takes a Windows shortcut over, through the Dock's keyboard layer.
+    EmojiPanel,
+    /// HyperDrive (1.3.4): cloud accounts through the add-on's own rclone, mounted as drive letters.
+    HyperDrive,
 }
 
 /// The features lite has after all (none yet: a feature moves here when you say "keep this one").
@@ -122,6 +126,8 @@ fn refuses_arg_with(first: Option<&str>, has: impl Fn(Feature) -> bool) -> bool 
         a if a == crate::shell::desktop::args::ARG || a == rf_win::desktop::shared_delete::ARG => Feature::Desktop,
         a if a == crate::shell::switcher::ARG => Feature::Switcher,
         "--bar-preview" => Feature::TaskbarPreview,
+        // (the Dock's HyperIsland selecting a file on a cold start, 1.3.4; dock::hyperisland::open::SELECT_ARG is Windows only)
+        "--island-select" => Feature::Dock,
         a if crate::snip::is_arg(Some(a)) => Feature::Snip,
         a if crate::cursor_blur::is_arg(Some(a)) => Feature::HyperMouse,
         a if a == crate::quick_search::LAUNCH_ARG => Feature::HyperSearch,
@@ -190,6 +196,7 @@ pub fn full_directlook_runs() -> bool {
 const HIDDEN_ROWS: &[(&str, Feature)] = &[
     ("Windows kabuğu olarak rustyfiles (deneysel)", Feature::Shell),
     ("Aç / Kaydet penceresinde de HyperGlass", Feature::HyperGlass),
+    ("Win+. ile rustyfiles emoji panelini aç", Feature::EmojiPanel),
 ];
 
 /// Whether the Settings row titled `title` (as shown, in the interface's language) belongs to a hidden feature.
