@@ -20,9 +20,11 @@ path = "src/main.rs"
 # (3.5 only: ureq 3.6 makes rustls use aws-lc-rs, a C library built with cmake, which the ARM64 build cannot assume)
 ureq = { version = "~3.5", features = ["socks-proxy", "win-system-proxy"] }
 sha2.workspace = true
+flate2.workspace = true
 rf-core.workspace = true
 rf-i18n.workspace = true
 rf-settings.workspace = true
+rf-ui.workspace = true
 # the Open/Save dialog request types (the DLL itself is a separate build output)
 # (lite: the DLL has its own name, rf_core::lite::DIALOG_DLL; the code keeps calling the crate rustyfiles_dialog)
 rustyfiles_dialog = { package = "rf-dialog", path = "../rf-dialog" }
@@ -31,7 +33,8 @@ rf-convert.workspace = true
 rf-nearby.workspace = true
 rf-player.workspace = true
 rustdecoder.workspace = true
-gpui-kit.workspace = true
+gpui.workspace = true
+gpui_platform.workspace = true
 anyhow.workspace = true
 log.workspace = true
 env_logger = "0.11"
@@ -67,6 +70,8 @@ windows.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 rf-linux.workspace = true
+# Follow the desktop's reduced-motion setting through the same portal client as rf-gpui.
+ashpd = { version = "0.14", default-features = false, features = ["async-io", "settings"] }
 
 [dev-dependencies]
 # each test thread keeps its own language (tests switch languages in parallel)
@@ -74,7 +79,6 @@ rf-i18n = { workspace = true, features = ["test-threads"] }
 # (lite: upstream's behaviour of the settings in rf-app's tests, as lite.rs' `has` gives it there)
 rf-settings = { workspace = true, features = ["lite-test"] }
 png = "0.18"
-flate2.workspace = true
 memchr = "2"
 zstd.workspace = true
 

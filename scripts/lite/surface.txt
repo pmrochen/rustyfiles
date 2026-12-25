@@ -57,6 +57,7 @@ arg --a seen
 arg --all seen
 arg --allow-empty seen
 arg --append seen
+arg --ask-password hide
 arg --at seen
 arg --audio-helper seen
 arg --background seen
@@ -67,11 +68,14 @@ arg --beside-guard seen
 arg --bitrate seen
 arg --bits seen
 arg --branch seen
+arg --cache-dir hide
 arg --channels seen
 arg --chmod seen
 arg --color seen
 arg --compact seen
+arg --config hide
 arg --convert-video-helper seen
+arg --copy hide
 arg --cursor-blur seen
 arg --cwd seen
 arg --data seen
@@ -87,8 +91,10 @@ arg --exact seen
 arg --exe seen
 arg --find-renames seen
 arg --first-frame seen
+arg --flag seen
 arg --focus seen
 arg --folder seen
+arg --folder-uri keep
 arg --force seen
 arg --format seen
 arg --fps seen
@@ -105,9 +111,11 @@ arg --include-untracked seen
 arg --incognito seen
 arg --inherit seen
 arg --input seen
+arg --island-select hide
 arg --lang seen
 arg --list seen
 arg --log seen
+arg --log-level hide
 arg --look seen
 arg --max seen
 arg --maximized seen
@@ -128,6 +136,7 @@ arg --no-tags seen
 arg --no-window seen
 arg --nocapture seen
 arg --one seen
+arg --open hide
 arg --open-with-folder seen
 arg --other seen
 arg --parent seen
@@ -143,6 +152,8 @@ arg --quality seen
 arg --quick-search seen
 arg --quiet seen
 arg --rate seen
+arg --rc-addr hide
+arg --rc-no-auth hide
 arg --ready-event seen
 arg --register seen
 arg --reload seen
@@ -178,6 +189,7 @@ arg --to seen
 arg --track seen
 arg --tray seen
 arg --two seen
+arg --uninstall hide
 arg --unknown seen
 arg --unregister seen
 arg --untracked-files seen
@@ -188,6 +200,7 @@ arg --veloapp-updated seen
 arg --verify seen
 arg --version seen
 arg --vertical seen
+arg --watch hide
 arg --win-e seen
 arg --window seen
 arg --working-directory seen
@@ -235,9 +248,11 @@ setting compact_window seen
 setting confirm_delete seen
 setting convert_defaults seen
 setting copy_disk_kinds seen
+setting copy_queue_one keep
 setting copy_speed_limit seen
 setting copy_verify seen
 setting ctrl_9_last_tab seen
+setting ctrl_double_new_tab keep
 setting ctrl_number_tabs seen
 setting ctrl_wheel_layouts seen
 setting ctrl_wheel_scrolls seen
@@ -272,6 +287,9 @@ setting dialog_last_folders seen
 setting dialog_placement seen
 setting dialog_windows_apps seen
 setting directlook_enabled seen
+setting discord_answered_ms hide
+setting discord_next_ms hide
+setting discord_shown_ms hide
 setting dismissed_update seen
 setting dock_adaptive_tone seen
 setting dock_all_monitors seen
@@ -287,6 +305,7 @@ setting dock_autohide_windows seen
 setting dock_backdrop_always seen
 setting dock_backdrop_hide_maximized seen
 setting dock_bar_app_theme seen
+setting dock_battery_block hide
 setting dock_battery_level seen
 setting dock_calendar_url seen
 setting dock_cc_hidden seen
@@ -303,6 +322,7 @@ setting dock_hide_places seen
 setting dock_hide_recycle_bin seen
 setting dock_hover_previews seen
 setting dock_hyperisland seen
+setting dock_hyperisland_lock_keys hide
 setting dock_hypertask seen
 setting dock_icon_shadow seen
 setting dock_ignored_apps seen
@@ -317,6 +337,7 @@ setting dock_magnify seen
 setting dock_maximized_backdrop seen
 setting dock_middle_low hide
 setting dock_minimize_flight seen
+setting dock_monitor_brightness hide
 setting dock_one_switch seen
 setting dock_opacity seen
 setting dock_opaque seen
@@ -384,6 +405,7 @@ setting dual_pane_tab_card keep
 setting dual_pane_tab_titles seen
 setting dual_pane_vertical seen
 setting duplicates_min_mb seen
+setting emoji_panel hide
 setting explorer_metrics seen
 setting explorer_sidebar_width seen
 setting extract_taken seen
@@ -411,8 +433,10 @@ setting font seen
 setting git_integration seen
 setting git_path seen
 setting hd_downloads seen
+setting hd_downloads_in_tab hide
 setting hd_own_window seen
 setting hd_pinned_top seen
+setting hd_torrent_notices hide
 setting heatmap seen
 setting heatmap_style seen
 setting hg_flat_maximized seen
@@ -430,6 +454,8 @@ setting hide_tray_icon seen
 setting home_drives_list seen
 setting home_hidden seen
 setting home_split_drives seen
+setting hyperdrive_enabled hide
+setting hyperdrive_letters hide
 setting hypersnip_snip hide
 setting hypertask_key hide
 setting icon_theme seen
@@ -495,6 +521,8 @@ setting props_size seen
 setting quick_compress seen
 setting quick_extract seen
 setting quick_search seen
+setting quick_search_bar hide
+setting quick_search_bar_moved hide
 setting quick_search_bookmarks seen
 setting quick_search_file_limit seen
 setting quick_search_keys seen
@@ -514,6 +542,9 @@ setting restore_session seen
 setting reuse_existing_tab keep
 setting reuse_window_on_launch keep
 setting reveal_single_pane seen
+setting review_answered_ms hide
+setting review_next_ms hide
+setting review_shown_ms hide
 setting row_selection_box seen
 setting run_in_background seen
 setting saved_sessions seen
@@ -599,6 +630,7 @@ setting startup_pages seen
 setting state_api seen
 setting status_clear_hours seen
 setting statusbar_media_duration seen
+setting strip_answered_ms hide
 setting sync_layout seen
 setting tab_close_buttons seen
 setting tab_focus_cycle keep
@@ -674,6 +706,7 @@ crate rf-player seen
 crate rf-settings keep
 crate rf-shellguard seen
 crate rf-startup keep
+crate rf-ui keep
 crate rf-win seen
 crate rustdecoder seen
 
@@ -683,6 +716,7 @@ platform windows keep
 reach crates/rf-app/src/addons.rs:net seen
 reach crates/rf-app/src/bench_view.rs:net seen
 reach crates/rf-app/src/hyperdownload.rs:net seen
+reach crates/rf-app/src/hyperdrive.rs:net hide
 reach crates/rf-app/src/installer.rs:net seen
 reach crates/rf-app/src/quick_search.rs:net seen
 reach crates/rf-app/src/shell/keylayer.rs:hook seen
@@ -728,6 +762,7 @@ gate crates/rf-app/src/command_palette.rs 4
 gate crates/rf-app/src/convert_audio.rs 1
 gate crates/rf-app/src/dock/control.rs 6
 gate crates/rf-app/src/folder_view.rs 2
+gate crates/rf-app/src/hyperdrive.rs 2
 gate crates/rf-app/src/installer.rs 10
 gate crates/rf-app/src/lib.rs 39
 gate crates/rf-app/src/linux_stubs.rs 2
@@ -740,12 +775,13 @@ gate crates/rf-app/src/organizer/mod.rs 4
 gate crates/rf-app/src/quick_search.rs 2
 gate crates/rf-app/src/seasonal.rs 2
 gate crates/rf-app/src/settings_nav.rs 1
-gate crates/rf-app/src/settings_view.rs 30
-gate crates/rf-app/src/suggest.rs 10
+gate crates/rf-app/src/settings_view.rs 32
+gate crates/rf-app/src/shell/keylayer.rs 4
+gate crates/rf-app/src/suggest.rs 13
 gate crates/rf-app/src/update_splash.rs 2
 gate crates/rf-app/src/usb_hotkey.rs 2
 gate crates/rf-app/src/whats_new.rs 4
-gate crates/rf-app/src/workspace.rs 4
+gate crates/rf-app/src/workspace.rs 7
 gate crates/rf-dialog/src/ipc.rs 1
 gate crates/rf-launcher/src/directlook.rs 1
 gate crates/rf-linux/src/platform.rs 5
@@ -775,6 +811,7 @@ name crates/rf-app/src/cursor_blur.rs 1
 name crates/rf-app/src/dock/actions.rs 2
 name crates/rf-app/src/dock/control.rs 2
 name crates/rf-app/src/dock/host.rs 1
+name crates/rf-app/src/dock/hyperisland/open.rs 1
 name crates/rf-app/src/dock/mod.rs 1
 name crates/rf-app/src/hyperdownload.rs 3
 name crates/rf-app/src/i18n_en.rs 6
@@ -784,7 +821,7 @@ name crates/rf-app/src/look/app.rs 4
 name crates/rf-app/src/quick_jump.rs 1
 name crates/rf-app/src/quick_search.rs 1
 name crates/rf-app/src/search_pipe.rs 2
-name crates/rf-app/src/settings_view.rs 3
+name crates/rf-app/src/settings_view.rs 8
 name crates/rf-app/src/shell/desktop/open.rs 3
 name crates/rf-app/src/shell/keylayer.rs 1
 name crates/rf-app/src/shell/lost_guard.rs 1
