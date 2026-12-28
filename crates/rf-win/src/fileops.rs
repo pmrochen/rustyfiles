@@ -48,12 +48,17 @@ pub(crate) fn dialog_owner() -> Option<windows::Win32::Foundation::HWND> {
 }
 
 pub(crate) fn new_op(flags: u32) -> anyhow::Result<IFileOperation> {
-    ensure_com();
-    let op: IFileOperation = unsafe { CoCreateInstance(&FileOperation, None, CLSCTX_ALL)? };
-    unsafe { op.SetOperationFlags(FILEOPERATION_FLAGS(flags))? };
+    let op = ownerless_op(flags)?;
     if let Some(hwnd) = dialog_owner() {
         let _ = unsafe { op.SetOwnerWindow(hwnd) };
     }
+    Ok(op)
+}
+
+fn ownerless_op(flags: u32) -> anyhow::Result<IFileOperation> {
+    ensure_com();
+    let op: IFileOperation = unsafe { CoCreateInstance(&FileOperation, None, CLSCTX_ALL)? };
+    unsafe { op.SetOperationFlags(FILEOPERATION_FLAGS(flags))? };
     Ok(op)
 }
 
@@ -92,13 +97,23 @@ fn needs_shell(op: Op) -> anyhow::Result<()> {
     }
 }
 
+/// Copies `sources` into `dest_dir` with the shell's engine, without a window, a question or an undo record: a copy the interface
+/// thread waits for (a window owned by the thread that waits would wait for it in turn).
+pub fn copy_quietly(sources: &[PathBuf], dest_dir: &Path) -> anyhow::Result<()> {
+    shell_copy_by(sources, dest_dir, || ownerless_op(windows::Win32::UI::Shell::FOF_NO_UI.0 as u32))
+}
+
 /// Copies `sources` into `dest_dir` with the shell's engine and the given FOF_* flags (no undo
 /// record unless the flags ask for one).
 pub fn shell_copy(sources: &[PathBuf], dest_dir: &Path, flags: u32) -> anyhow::Result<()> {
+    shell_copy_by(sources, dest_dir, move || new_op(flags))
+}
+
+fn shell_copy_by(sources: &[PathBuf], dest_dir: &Path, make: impl FnOnce() -> anyhow::Result<IFileOperation> + Send + 'static) -> anyhow::Result<()> {
     needs_shell(Op::Copy)?;
     let (sources, dest_dir) = (sources.to_vec(), dest_dir.to_path_buf());
     engine(Op::Copy, move |life| {
-        let op = new_op(flags)?;
+        let op = make()?;
         let dest = item(&dest_dir)?;
         for s in &sources {
             let it = item(s)?;
@@ -653,6 +668,7 @@ pub fn new_folder(dir: &Path, name: &str) -> anyhow::Result<PathBuf> {
     let p = unique_name(dir, name, "");
     match std::fs::create_dir(&p) {
         Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => new_item_by_shell(&p, true)?,
+        Err(e) if crate::protected::refused(dir, &e) => return Err(crate::protected::Blocked.into()),
         r => r?,
     }
     Ok(p)
@@ -662,6 +678,7 @@ pub fn new_text_file(dir: &Path, name: &str) -> anyhow::Result<PathBuf> {
     let p = unique_name(dir, name, ".txt");
     match std::fs::OpenOptions::new().write(true).create_new(true).open(&p) {
         Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => new_item_by_shell(&p, false)?,
+        Err(e) if crate::protected::refused(dir, &e) => return Err(crate::protected::Blocked.into()),
         r => drop(r?),
     }
     Ok(p)
@@ -734,6 +751,10 @@ use windows_core::{HRESULT, Ref, implement};
 pub struct ByteProgress {
     done: std::sync::atomic::AtomicU64,
     total: std::sync::atomic::AtomicU64,
+    /// The speed the engine itself reports in bytes a second. Only a download reports one
+    /// today (issue 5687). It counts only while the flag under it is on.
+    speed: std::sync::atomic::AtomicU64,
+    speed_reported: std::sync::atomic::AtomicBool,
 }
 
 impl ByteProgress {
@@ -748,6 +769,17 @@ impl ByteProgress {
         let done = self.done.load(std::sync::atomic::Ordering::Relaxed);
         let total = self.total.load(std::sync::atomic::Ordering::Relaxed);
         (done.min(total), total)
+    }
+
+    /// The speed the engine itself reports in bytes a second (a download: issue 5687).
+    pub fn report_speed(&self, speed: u64) {
+        self.speed.store(speed, std::sync::atomic::Ordering::Relaxed);
+        self.speed_reported.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The reported speed in bytes a second. None when the engine reports none.
+    pub fn reported_speed(&self) -> Option<u64> {
+        self.speed_reported.load(std::sync::atomic::Ordering::Relaxed).then(|| self.speed.load(std::sync::atomic::Ordering::Relaxed))
     }
 }
 
@@ -840,6 +872,14 @@ impl Tracker {
             2 => crate::fastcopy::Verify::Full,
             _ => crate::fastcopy::Verify::Off,
         }
+    }
+
+    /// Blocks while the card is paused (Cancel ends the wait too), then says whether the work was cancelled.
+    pub fn stopped(&self) -> bool {
+        while self.paused.load(Ordering::Relaxed) && !self.cancel.load(Ordering::Relaxed) {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        self.cancel.load(Ordering::Relaxed)
     }
 
     pub fn new(on_progress: Box<dyn Fn(u32, u32, Option<String>) + Send + Sync>, cancel: Arc<AtomicBool>) -> Self {
@@ -1084,6 +1124,20 @@ pub fn delete_tracked(paths: &[PathBuf], permanent: bool, tracker: Arc<Tracker>)
     let mut flags = if permanent { FOF_NOCONFIRMATION.0 as u32 } else { recycle_flags() };
     flags |= FOF_SILENT.0 as u32;
     delete_through_engine(paths, permanent, flags, tracker)
+}
+
+/// Items of a phone or a camera deleted for good. Windows' engine may end such a job with an error of its own although the device has
+/// deleted them (issue 6399: "Catastrophic failure" after a folder that was gone), so after an error the device is asked: when none of
+/// the items is listed any more, the job is done.
+pub fn delete_on_device(paths: &[PathBuf], tracker: Arc<Tracker>) -> anyhow::Result<bool> {
+    let done = delete_tracked(paths, true, tracker);
+    match &done {
+        Err(e) if crate::shellfolder::all_gone(paths) => {
+            log::warn!("delete on a device: the engine ended with {e:#}, but the items are gone");
+            Ok(true)
+        }
+        _ => done,
+    }
 }
 
 /// For tests against the real shell engine: which windows it opens while it works (issues 1123, 870).
