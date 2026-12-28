@@ -199,12 +199,10 @@ const HELD_BY_FULL: &[(&str, &str)] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::i18n::LOCALES;
 
     #[test]
     fn every_language_has_every_text_and_names_both_programs() {
-        let mut langs = vec![Lang::Tr, Lang::En];
-        langs.extend((0..LOCALES.len() as u16).map(Lang::Other));
+        let langs = Lang::all();
         for t in Text::ALL {
             for &lang in &langs {
                 let code = lang.code();

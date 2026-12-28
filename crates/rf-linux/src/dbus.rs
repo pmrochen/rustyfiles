@@ -595,7 +595,8 @@ pub mod filemanager1 {
 
     pub const BUS_NAME: &str = "org.freedesktop.FileManager1";
     pub const OBJECT_PATH: &str = "/org/freedesktop/FileManager1";
-    pub const SERVICE_FILE: &str = "org.rustyfiles.FileManager1.service";
+    // (lite: a file of its own, so that lite and the full rustyfiles beside it do not remove each other's)
+    pub const SERVICE_FILE: &str = "org.rustyfiles.lite.FileManager1.service";
 
     const NAME_FLAG_ALLOW_REPLACEMENT: u32 = 0x1;
     const NAME_FLAG_REPLACE_EXISTING: u32 = 0x2;
@@ -1032,7 +1033,8 @@ pub mod taskbar_progress {
     const INTERFACE: &str = "com.canonical.Unity.LauncherEntry";
     const MEMBER: &str = "Update";
     /// Desktop entry installed by the `.deb`, `.rpm`, and AppImage packages (`packaging/linux/rustyfiles.desktop`).
-    const PACKAGE_DESKTOP_ID: &str = "rustyfiles.desktop";
+    // (lite: its packages install its own entry, which is also the per-user one; `rustyfiles.desktop` is the full app's)
+    const PACKAGE_DESKTOP_ID: &str = rf_core::lite::linux::DESKTOP_ID;
 
     #[derive(Debug, Clone, Copy, PartialEq)]
     pub enum State {
@@ -1336,7 +1338,8 @@ mod tests {
         std::fs::write(&service, filemanager1::service_text("/usr/bin/rustyfiles")).unwrap();
 
         // While RustyFiles is the default, serving stays active and the service file remains.
-        std::fs::write(cfg.join("mimeapps.list"), "[Default Applications]\ninode/directory=com.rustyfiles.linux.desktop;\n").unwrap();
+        // (lite: its own entry)
+        std::fs::write(cfg.join("mimeapps.list"), format!("[Default Applications]\ninode/directory={};\n", crate::default_fm::DESKTOP_ID)).unwrap();
         let is_default = filemanager1::default_dir_handler_in(Some(&cfg), Some(&data), "KDE", "", "").as_deref()
             == Some(crate::default_fm::DESKTOP_ID);
         assert!(filemanager1::reconcile_service(false, is_default, Some(&service)));
@@ -1487,6 +1490,8 @@ mod tests {
 
     #[test]
     fn taskbar_desktop_id_matches_packaged_and_local_entries() {
+        // (lite: its packages and a local build install the same entry, its own; the full app's never counts)
+        let lite = rf_core::lite::linux::DESKTOP_ID;
         let dir = std::env::temp_dir().join(format!("rf-taskbar-id-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let user_data = dir.join("user");
@@ -1496,20 +1501,20 @@ mod tests {
         let dirs = [user_data.clone(), sys_data.clone()];
 
         // Neither installed: fall back to the packaged name.
-        assert_eq!(taskbar_progress::desktop_id_in(None, None, 42, None, &dirs), "rustyfiles.desktop");
+        assert_eq!(taskbar_progress::desktop_id_in(None, None, 42, None, &dirs), lite);
 
-        // Local/source install with only com.rustyfiles.linux.desktop.
-        std::fs::write(user_data.join("applications/com.rustyfiles.linux.desktop"), "[Desktop Entry]\n").unwrap();
-        assert_eq!(taskbar_progress::desktop_id_in(None, None, 42, None, &dirs), "com.rustyfiles.linux.desktop");
-
-        // Packaged .deb/.rpm install alongside a per-user default-fm entry prefers rustyfiles.desktop.
+        // The full app's packaged entry beside it is not lite's.
         std::fs::write(sys_data.join("applications/rustyfiles.desktop"), "[Desktop Entry]\n").unwrap();
-        assert_eq!(taskbar_progress::desktop_id_in(None, None, 42, None, &dirs), "rustyfiles.desktop");
+        assert_eq!(taskbar_progress::desktop_id_in(None, None, 42, None, &dirs), lite);
+
+        // Lite's own entry installed.
+        std::fs::write(sys_data.join("applications").join(lite), "[Desktop Entry]\n").unwrap();
+        assert_eq!(taskbar_progress::desktop_id_in(None, None, 42, None, &dirs), lite);
 
         // Inherited GIO_LAUNCHED_DESKTOP_FILE from a parent terminal (different PID) is ignored.
         assert_eq!(
             taskbar_progress::desktop_id_in(Some("/usr/share/applications/org.kde.konsole.desktop"), Some(99), 42, None, &dirs),
-            "rustyfiles.desktop"
+            lite
         );
 
         // Matching PID launcher entry (e.g. AppImageLauncher) wins.
@@ -1527,7 +1532,7 @@ mod tests {
         // BAMF hint only counts when it names rustyfiles.
         assert_eq!(
             taskbar_progress::desktop_id_in(None, None, 42, Some("/usr/share/applications/other.desktop"), &dirs),
-            "rustyfiles.desktop"
+            lite
         );
         assert_eq!(
             taskbar_progress::desktop_id_in(None, None, 42, Some("/var/lib/snapd/desktop/applications/rustyfiles_rustyfiles.desktop"), &dirs),
