@@ -211,6 +211,10 @@ pub(crate) fn page(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             if !crate::settings_nav::on_this_system(sub) {
                 return None;
             }
+            // (lite: not the tiles of the features it leaves out: the Dock's, the desktop's, Alt+Tab's)
+            if !crate::lite::shows_sub(sub) {
+                return None;
+            }
             let (value, control) = value_and_control(t.id, p, s, cx);
             let mut right: Vec<AnyElement> = control.into_iter().map(|c| div().min_w_0().child(c).into_any_element()).collect();
             right.push(go_button(p, ("ov-go", i), sub, mark));
@@ -220,7 +224,14 @@ pub(crate) fn page(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     out.push(div().grid().grid_cols(cols).gap_2().children(tiles).into_any_element());
     // Features: the hero switches as chips
     out.push(heading(p, t!("Ana özellikler")));
-    out.push(h_flex().flex_wrap().gap_2().children(FEATURES.iter().enumerate().map(|(i, &(id, name, ic))| feature_chip(p, s, i, id, name, ic, cx))).into_any_element());
+    // (lite: only the chips of the features it has)
+    out.push(
+        h_flex()
+            .flex_wrap()
+            .gap_2()
+            .children(FEATURES.iter().enumerate().filter(|(_, f)| crate::lite::shows_feature_chip(f.0)).map(|(i, &(id, name, ic))| feature_chip(p, s, i, id, name, ic, cx)))
+            .into_any_element(),
+    );
     // Recently changed, with Undo; then how many settings differ from their defaults
     out.push(heading(p, t!("Son değiştirilenler")));
     let rows = drawn(s, |d| d.recent.clone());
@@ -231,6 +242,10 @@ pub(crate) fn page(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         .enumerate()
         .filter_map(|(i, ((_, old, at), row))| {
             let (sub, title, words) = row?;
+            // (lite: not a change the full app made to a feature lite leaves out)
+            if !crate::lite::shows_sub(sub) {
+                return None;
+            }
             Some((i, sub, title?, words, old.clone(), *at))
         })
         .take(RECENT_SHOWN)

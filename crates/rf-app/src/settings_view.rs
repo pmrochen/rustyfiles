@@ -832,6 +832,8 @@ fn build_page(page: Page, p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyEle
             v.extend(privacy(p, s, cx));
             v
         }
+        // (lite: not the speed test)
+        Page::Speed if !crate::lite::has(crate::lite::Feature::SpeedTest) => Vec::new(),
         Page::Speed => crate::bench_view::page(p, cx),
         Page::Organizer => crate::organizer::page::page(p, cx),
         Page::About => about(p, cx),
@@ -9190,8 +9192,11 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     };
     out.extend(vec![run_mode_card(p, s), open_folders, catch_explorer]);
     // (Explorer's own icon on the taskbar starts Explorer itself, which the switches above may not catch: issue 4618)
+    // (lite: not yet, see lite::Feature::TaskbarPin)
     #[cfg(windows)]
-    out.push(crate::taskbar_pin::row(p, cx));
+    if crate::lite::has(crate::lite::Feature::TaskbarPin) {
+        out.push(crate::taskbar_pin::row(p, cx));
+    }
     // The one switch for the jobs that need administrator rights (off by default; crate::admin_helper): Windows asks once when it is
     // turned on, and again when it is turned off (the helper and its task are removed then). Shown once a feature uses it
     // (`admin_helper::OFFERED`), or in a debug build, or when it is on already.
@@ -9522,9 +9527,12 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     ]);
     // the speed test is a part of Diagnostics (design 4.13), but M21 moved only its address here and the page lost it: it was
     // reachable from nowhere and the search found nothing for "speed test" (the owner, 2026-12-25)
-    note_setting(t!("Bu bilgisayarda hız testi"), Some(t!("rustyfiles'ın hızını bu bilgisayarda ölçme")));
-    out.push(section(p, t!("Bu bilgisayarda hız testi")));
-    out.extend(crate::bench_view::page(p, cx));
+    // (lite: not the speed test, which it leaves out)
+    if crate::lite::has(crate::lite::Feature::SpeedTest) {
+        note_setting(t!("Bu bilgisayarda hız testi"), Some(t!("rustyfiles'ın hızını bu bilgisayarda ölçme")));
+        out.push(section(p, t!("Bu bilgisayarda hız testi")));
+        out.extend(crate::bench_view::page(p, cx));
+    }
     // the thumbnail cache's limit and a clear button (thumb_cache.rs): a Performance setting (design 1.11), where its page reset
     // already was, not Diagnostics', which reset nothing
     part_at(out.len(), Sub::Performance);
