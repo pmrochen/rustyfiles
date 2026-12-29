@@ -117,7 +117,7 @@ DirectLook while that one runs, and answers again once it is gone.
 | **HyperDownload**, Downloads page, torrent choice | `hyperdownload.rs`, `hd_history.rs`, `downloads_view.rs`, `torrent_choice.rs` | 2,300 | 8 | Downloads and runs a separate program; browser native-messaging hosts | **Hide** |
 | **Add-ons store** (HyperTask, inalterm, community) | `addons.rs`, `addons_page.rs` | 2,600 | 8 | Downloads and runs programs | **Hide** |
 | Themes market | `themes_market.rs` (shown inside the add-ons page) | 230 | 1 | Downloads themes from upstream's `themes.json` | **Hide** (local themes and choosing one stay) |
-| **Speed test** | `bench.rs`, `bench_view.rs`, crate part of `rf-win/src/bench.rs` | 2,400 | 3 | Runs other file managers; can post a result to rustyfiles.com | **Hide** |
+| **Speed test** (since 1.3.5 in Settings › Diagnostics) | `bench.rs`, `bench_view.rs`, crate part of `rf-win/src/bench.rs` | 2,400 | 3 | Runs other file managers; can post a result to rustyfiles.com | **Hide** |
 | "Buy me a coffee" strip | `donate.rs` | | 15 | Messages quote the speed test | **Hide** (and credit upstream in About instead). About's "Buy a coffee for the developer" row **stays**, as part of that credit (decided 2026-12-19) |
 | Seer as the Space previewer | `seer.rs` | small | | Hands files to a program the user installed | **Keep** (off by default; part of the DirectLook settings) |
 | Settings transfer (export/import) | `settings_transfer.rs` | | | local file, may fetch | **Keep** |
@@ -158,6 +158,10 @@ with the rule of section 2.
 | **HyperDrive** (new in 1.3.4: cloud accounts through the add-on's own rclone, mounted as drive letters) | `hyperdrive/` | | **Hide** (rules 3, 4 and 5, added by the 1.3.4 sync) | An add-on, and add-ons are hidden; it runs another program and goes on the network. `hyperdrive::apply` never starts it, whatever the shared `hyperdrive_enabled` says, and the sidebar lists no accounts. |
 | **Emoji panel on Win+.** (new in 1.3.4) | `emoji_panel/`, `shell/keylayer.rs` | | **Hide** (rule 2, added by the 1.3.4 sync) | It takes a Windows shortcut over. Its row in Settings › Shortcuts is hidden and the keyboard layer never claims it. |
 | **Discord and review invitations on Home** (new in 1.3.4) | `suggest.rs` (`invitation`) | | **Hide** (rule 8, added by the 1.3.4 sync) | Prompts that come up on their own, as the star and coffee strips (`Feature::Donate`). Their records in the shared settings stay the full app's. |
+| **Nightly update channel** (new in 1.3.5) | `installer.rs` (`NIGHTLY_REPO`), `settings_view.rs` (`update_channels`) | | **Hide** (rule 4, added by the 1.3.5 sync) | Its builds are the full app's, from a repository of their own: lite would install the full rustyfiles over itself. Not in the list, and a Nightly chosen by the full app in the shared settings counts as Stable (`Feature::Nightly`). |
+| **rustyfiles on the taskbar** (new in 1.3.5) | `taskbar_pin.rs`, `rf-win/src/taskbar_pin.rs` | | **Kept hidden: needs a decision** (rules 2 and 9) | Asks Windows to pin the program beside File Explorer's icon. It is lite's own icon and Windows asks first, but it changes the taskbar (`Feature::TaskbarPin`). |
+| **The Settings Overview** (new in 1.3.5) | `settings_overview.rs` | | **Keep** (rule 9), without what belongs to hidden features (rule 3) | Its "Most asked" tiles and "Recently changed" rows of hidden pages, and its feature chips other than DirectLook's, are left out (`lite::shows_feature_chip`). |
+| **Add-on pages** (new in 1.3.5: HyperDownload, HyperTask, inalterm, Hypersnip, HyperDrive) | `settings_nav.rs` | | **Hide** (rules 3 and 4, added by the 1.3.5 sync) | Each page sets up an add-on that installs another program; the Alt+Tab and Dock look pages go with the Dock (rule 3). |
 
 ---
 
