@@ -915,8 +915,9 @@ gate crates/rf-app/src/organizer/mod.rs 4
 gate crates/rf-app/src/quick_search.rs 2
 gate crates/rf-app/src/seasonal.rs 2
 gate crates/rf-app/src/settings_nav.rs 1
+gate crates/rf-app/src/settings_overview.rs 3
 gate crates/rf-app/src/settings_spec.rs 2
-gate crates/rf-app/src/settings_view.rs 52
+gate crates/rf-app/src/settings_view.rs 53
 gate crates/rf-app/src/shell/keylayer.rs 4
 gate crates/rf-app/src/suggest.rs 13
 gate crates/rf-app/src/update_splash.rs 2
@@ -938,6 +939,7 @@ gate crates/rf-win/src/neighbours.rs 1
 gate crates/rf-win/src/portable.rs 3
 gate crates/rf-win/src/single_instance.rs 2
 gate crates/rf-win/src/statepipe.rs 1
+gate crates/rf-win/src/taskbar_pin.rs 7
 gate crates/rf-win/src/tray.rs 1
 
 name crates/rf-app/build.rs 1

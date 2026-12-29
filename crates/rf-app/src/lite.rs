@@ -62,12 +62,15 @@ pub enum Feature {
     /// and an update from there would be the full app's.
     Nightly,
     /// "rustyfiles on the taskbar" (1.3.5): asks Windows to pin the program to the taskbar, beside File Explorer's icon. It is about
-    /// lite's own icon and Windows asks first (rule 9), but it changes the taskbar (rule 2): kept hidden until you decide.
+    /// lite's own icon and Windows asks first (rule 9), but it changes the taskbar (rule 2); kept (see `KEPT`).
     TaskbarPin,
 }
 
 /// The features lite has after all (none yet: a feature moves here when you say "keep this one").
-const KEPT: &[Feature] = &[];
+const KEPT: &[Feature] = &[
+    // (Paweł, 2026-12-29: "Enable taskbar pinning for the next release")
+    Feature::TaskbarPin,
+];
 
 /// Whether lite has `feature`. Always in test builds (see the module).
 pub fn has(feature: Feature) -> bool {
