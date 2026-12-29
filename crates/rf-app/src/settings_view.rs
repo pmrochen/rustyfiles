@@ -11607,6 +11607,8 @@ mod no_value_hides_tests {
         for (i, l) in lines.iter().enumerate() {
             let t = l.trim();
             let conditional = (t.starts_with("if ") || t.starts_with("} else")) && t.ends_with('{');
+            // (lite: its gates leave out the rows of a feature it does not have, whatever the settings say: not a value)
+            let conditional = conditional && !t.contains("crate::lite::has(");
             // (the first lines of the block only: an `if` that adds a choice to a list is not one that leaves a row out)
             let indent = l.len() - l.trim_start().len();
             let next = lines[i + 1..].iter().take_while(|n| n.len() - n.trim_start().len() > indent).take(3).copied().collect::<Vec<_>>().join("\n");
