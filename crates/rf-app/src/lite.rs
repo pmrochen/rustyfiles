@@ -37,8 +37,6 @@ pub enum Feature {
     HyperDownload,
     /// The add-ons store, with the themes market on its page (choosing a theme already there stays).
     Addons,
-    /// The speed test.
-    SpeedTest,
     /// "Buy me a coffee" and "star on GitHub" prompts (About credits rustyfiles instead). This is the prompts that come up on
     /// their own (the strip, the notices); About's "Buy a coffee for the developer" row stays in lite, as part of the credit to
     /// rustyfiles' developer (decided 2026-12-19). Do not hide that row, and do not tie it to this feature.
@@ -58,6 +56,9 @@ pub enum Feature {
     EmojiPanel,
     /// HyperDrive (1.3.4): cloud accounts through the add-on's own rclone, mounted as drive letters.
     HyperDrive,
+    /// The Nightly update channel (1.3.5): the full app's daily builds, from a repository of their own. Lite has no nightly builds,
+    /// and an update from there would be the full app's.
+    Nightly,
 }
 
 /// The features lite has after all (none yet: a feature moves here when you say "keep this one").
@@ -74,13 +75,18 @@ fn feature_of(sub: Sub) -> Option<Feature> {
         Sub::GeneralSeasonal => Feature::Seasonal,
         Sub::HyperMouse => Feature::HyperMouse,
         Sub::HyperSearch => Feature::HyperSearch,
-        Sub::DockGeneral | Sub::DockLeft | Sub::DockMiddle | Sub::DockRight => Feature::Dock,
+        Sub::DockGeneral | Sub::DockLook | Sub::DockLeft | Sub::DockMiddle | Sub::DockRight => Feature::Dock,
+        Sub::DockAltTab => Feature::Switcher,
         Sub::Desktop => Feature::Desktop,
         Sub::Addons => Feature::Addons,
+        // (the add-ons' own pages, 1.3.5: each installs another program, rule 4)
+        Sub::AddonHyperTask | Sub::AddonInalterm => Feature::Addons,
+        Sub::AddonHyperDownload => Feature::HyperDownload,
+        Sub::AddonHypersnip => Feature::Snip,
+        Sub::AddonHyperdrive => Feature::HyperDrive,
         Sub::Ferry => Feature::Ferry,
         Sub::Organizer => Feature::Organizer,
         Sub::Admin => Feature::AdminHelper,
-        Sub::Speed => Feature::SpeedTest,
         _ => return None,
     })
 }
@@ -225,8 +231,8 @@ mod tests {
     fn every_hidden_sub_page_names_its_feature_and_the_file_manager_stays() {
         use crate::settings_nav::SUBS;
         let hidden: Vec<Sub> = SUBS.iter().map(|i| i.sub).filter(|s| feature_of(*s).is_some()).collect();
-        assert_eq!(hidden.len(), 13, "{hidden:?}");
-        for keep in [Sub::Integration, Sub::LookWindow, Sub::FilesArchives, Sub::FileSearch, Sub::About, Sub::GeneralStartup] {
+        assert_eq!(hidden.len(), 19, "{hidden:?}");
+        for keep in [Sub::WindowsExplorer, Sub::WindowsDialogs, Sub::AppearanceGlass, Sub::LookWindow, Sub::FilesArchives, Sub::FileSearch, Sub::About, Sub::GeneralStartup] {
             assert!(feature_of(keep).is_none(), "{keep:?}");
         }
     }

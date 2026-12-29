@@ -165,7 +165,7 @@ impl LookManager {
         let options = gpui::WindowOptions {
             display_id,
             window_bounds: Some(WindowBounds::Windowed(Bounds { origin: point(px(r.x), px(r.y)), size: gpui::size(px(r.w), px(r.h)) })),
-            window_min_size: Some(gpui::size(px(320.), px(180.))),
+            window_min_size: Some(gpui::size(px(geometry::MIN_SIZE.0), px(geometry::MIN_SIZE.1))),
             window_background: backdrop(&s),
             focus: s.look_focus_on_open,
             ..rf_ui::title_bar::window_options()
@@ -275,6 +275,16 @@ impl LookManager {
             return;
         }
         Self::with_active(cx, |v, w, cx| v.set_path(path, w, cx));
+    }
+
+    /// The shown file was deleted from its list (Delete in this window): the next one is shown, and the window takes the keyboard
+    /// back from the list's window, which may have asked the question in front of it. Nothing while no preview is open.
+    pub fn show_after_delete(path: PathBuf, cx: &mut App) {
+        let path = native(path);
+        Self::with_active(cx, |v, w, cx| {
+            v.set_path(path, w, cx);
+            w.activate_window();
+        });
     }
 
     pub fn run_and_close(cx: &mut App) {
