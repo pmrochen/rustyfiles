@@ -37,7 +37,7 @@ pub enum Feature {
     HyperDownload,
     /// The add-ons store, with the themes market on its page (choosing a theme already there stays).
     Addons,
-    /// The speed test.
+    /// The speed test (since 1.3.5 a part of Settings › Diagnostics).
     SpeedTest,
     /// "Buy me a coffee" and "star on GitHub" prompts (About credits rustyfiles instead). This is the prompts that come up on
     /// their own (the strip, the notices); About's "Buy a coffee for the developer" row stays in lite, as part of the credit to
@@ -58,10 +58,19 @@ pub enum Feature {
     EmojiPanel,
     /// HyperDrive (1.3.4): cloud accounts through the add-on's own rclone, mounted as drive letters.
     HyperDrive,
+    /// The Nightly update channel (1.3.5): the full app's daily builds, from a repository of their own. Lite has no nightly builds,
+    /// and an update from there would be the full app's.
+    Nightly,
+    /// "rustyfiles on the taskbar" (1.3.5): asks Windows to pin the program to the taskbar, beside File Explorer's icon. It is about
+    /// lite's own icon and Windows asks first (rule 9), but it changes the taskbar (rule 2); kept (see `KEPT`).
+    TaskbarPin,
 }
 
 /// The features lite has after all (none yet: a feature moves here when you say "keep this one").
-const KEPT: &[Feature] = &[];
+const KEPT: &[Feature] = &[
+    // (Paweł, 2026-12-29: "Enable taskbar pinning for the next release")
+    Feature::TaskbarPin,
+];
 
 /// Whether lite has `feature`. Always in test builds (see the module).
 pub fn has(feature: Feature) -> bool {
@@ -74,13 +83,18 @@ fn feature_of(sub: Sub) -> Option<Feature> {
         Sub::GeneralSeasonal => Feature::Seasonal,
         Sub::HyperMouse => Feature::HyperMouse,
         Sub::HyperSearch => Feature::HyperSearch,
-        Sub::DockGeneral | Sub::DockLeft | Sub::DockMiddle | Sub::DockRight => Feature::Dock,
+        Sub::DockGeneral | Sub::DockLook | Sub::DockLeft | Sub::DockMiddle | Sub::DockRight => Feature::Dock,
+        Sub::DockAltTab => Feature::Switcher,
         Sub::Desktop => Feature::Desktop,
         Sub::Addons => Feature::Addons,
+        // (the add-ons' own pages, 1.3.5: each installs another program, rule 4)
+        Sub::AddonHyperTask | Sub::AddonInalterm => Feature::Addons,
+        Sub::AddonHyperDownload => Feature::HyperDownload,
+        Sub::AddonHypersnip => Feature::Snip,
+        Sub::AddonHyperdrive => Feature::HyperDrive,
         Sub::Ferry => Feature::Ferry,
         Sub::Organizer => Feature::Organizer,
         Sub::Admin => Feature::AdminHelper,
-        Sub::Speed => Feature::SpeedTest,
         _ => return None,
     })
 }
@@ -88,6 +102,25 @@ fn feature_of(sub: Sub) -> Option<Feature> {
 /// Whether Settings lists the sub-page `sub`.
 pub fn shows_sub(sub: Sub) -> bool {
     feature_of(sub).is_none_or(has)
+}
+
+/// Whether the Settings Overview shows the chip of the feature whose hero switch is `id` (`settings_overview::FEATURES`): only
+/// DirectLook's and those of features lite has. An unknown one is hidden: a new chip is a new feature, sorted at the next sync.
+pub fn shows_feature_chip(id: &str) -> bool {
+    shows_feature_chip_with(id, has)
+}
+
+fn shows_feature_chip_with(id: &str, has: impl Fn(Feature) -> bool) -> bool {
+    match id {
+        "directlook_enabled" => true,
+        "dock_enabled" | "dock_hyperisland" => has(Feature::Dock),
+        "shell_desktop_cover" => has(Feature::Desktop),
+        "quick_search" => has(Feature::HyperSearch),
+        "cursor_blur" => has(Feature::HyperMouse),
+        "ferry_enabled" => has(Feature::Ferry),
+        "org:auto_enabled" => has(Feature::Organizer),
+        _ => false,
+    }
 }
 
 /// Whether the toolbar has the button `key` (`toolbar_layout`'s names): not Ferry's when Ferry is hidden, even if the full app
@@ -128,6 +161,8 @@ fn refuses_arg_with(first: Option<&str>, has: impl Fn(Feature) -> bool) -> bool 
         "--bar-preview" => Feature::TaskbarPreview,
         // (the Dock's HyperIsland selecting a file on a cold start, 1.3.4; dock::hyperisland::open::SELECT_ARG is Windows only)
         "--island-select" => Feature::Dock,
+        // (the Dock's hold on Explorer's taskbar auto-hide, given back after a killed Dock, 1.3.5)
+        a if a == rf_win::taskbar_autohide::RELEASE_ARG => Feature::Dock,
         a if crate::snip::is_arg(Some(a)) => Feature::Snip,
         a if crate::cursor_blur::is_arg(Some(a)) => Feature::HyperMouse,
         a if a == crate::quick_search::LAUNCH_ARG => Feature::HyperSearch,
@@ -211,7 +246,7 @@ mod tests {
     #[test]
     fn the_arguments_of_hidden_parts_are_refused_and_folders_are_not() {
         let none = |_: Feature| false;
-        for arg in ["--dock", "--shell", "--no-window", "--shell-probe", "--shell-restart", "--desktop-preview", "--switcher-preview", "--bar-preview", "--snip", "--cursor-blur", "--quick-search", "--downloads", "--hd-follow=12"] {
+        for arg in ["--dock", "--shell", "--no-window", "--shell-probe", "--shell-restart", "--desktop-preview", "--switcher-preview", "--bar-preview", "--snip", "--cursor-blur", "--quick-search", "--downloads", "--hd-follow=12", "--release-taskbar-autohide"] {
             assert!(refuses_arg_with(Some(arg), none), "{arg}");
             assert!(!refuses_arg_with(Some(arg), |_| true), "{arg} with the feature kept");
         }
@@ -225,9 +260,18 @@ mod tests {
     fn every_hidden_sub_page_names_its_feature_and_the_file_manager_stays() {
         use crate::settings_nav::SUBS;
         let hidden: Vec<Sub> = SUBS.iter().map(|i| i.sub).filter(|s| feature_of(*s).is_some()).collect();
-        assert_eq!(hidden.len(), 13, "{hidden:?}");
-        for keep in [Sub::Integration, Sub::LookWindow, Sub::FilesArchives, Sub::FileSearch, Sub::About, Sub::GeneralStartup] {
+        assert_eq!(hidden.len(), 19, "{hidden:?}");
+        for keep in [Sub::WindowsExplorer, Sub::WindowsDialogs, Sub::AppearanceGlass, Sub::LookWindow, Sub::FilesArchives, Sub::FileSearch, Sub::About, Sub::GeneralStartup] {
             assert!(feature_of(keep).is_none(), "{keep:?}");
+        }
+    }
+
+    #[test]
+    fn the_overview_shows_directlook_and_no_chip_of_a_hidden_feature() {
+        let chips: Vec<&str> = crate::settings_overview::FEATURES.iter().map(|f| f.0).filter(|id| shows_feature_chip_with(id, |_| false)).collect();
+        assert_eq!(chips, ["directlook_enabled"]);
+        for (id, ..) in crate::settings_overview::FEATURES {
+            assert!(shows_feature_chip_with(id, |_| true), "{id} is sorted");
         }
     }
 

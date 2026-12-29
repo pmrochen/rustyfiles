@@ -50,6 +50,7 @@ shares, FTP and SFTP, 49 languages, and updates.
 | Ferry (sending files to other PCs) | A network server on your LAN |
 | HyperDownload, the add-ons store, the themes market | They download and run other programs, or fetch from rustyfiles' site |
 | The speed test | It runs other file managers and can post a result online |
+| The Nightly update channel | Its builds are the full rustyfiles' |
 | The Organizer, the admin helper, the USB stop hotkey | Background rules, a scheduled task with administrator rights, a global hotkey |
 
 New features of rustyfiles are sorted into kept or left out by the same sentence, with the rules in
